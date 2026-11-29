@@ -1,4 +1,6 @@
-﻿namespace UmrahBookingSystem.Application.DTOs.Hotels
+﻿using UmrahBookingSystem.Application.DTOs.Common;
+
+namespace UmrahBookingSystem.Application.DTOs.Hotels
 {
     public class CreateHotelDto
     {
@@ -8,6 +10,6 @@
         public string StreetName { get; set; } = string.Empty;
         public string? DoorNumber { get; set; } 
         public string? PostalCode { get; set; }
-        public List<HotelImageUploadDto> Images { get; set; } = new();
+        public List<ImageUploadDto> Images { get; set; } = new();
     }
 }
