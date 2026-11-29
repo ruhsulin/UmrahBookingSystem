@@ -14,6 +14,7 @@ namespace UmrahBookingSystem.Application.DependencyInjection
             services.AddScoped<IHotelService, HotelService>();
             services.AddScoped<ICityService, CityService>();
             services.AddScoped<IServiceService, ServiceService>();
+            services.AddScoped<IActivityService, ActivityService>();
             return services;
         }
     }

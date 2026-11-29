@@ -87,6 +87,7 @@ namespace UmrahBookingSystem.Infrastructure.DependencyInjection
             services.AddScoped<IHotelRepository, HotelRepository>();
             services.AddScoped<ICityRepository, CityRepository>();
             services.AddScoped<IServiceRepository, ServiceRepository>();
+            services.AddScoped<IActivityRepository, ActivityRepository>();
 
             return services;
         }
