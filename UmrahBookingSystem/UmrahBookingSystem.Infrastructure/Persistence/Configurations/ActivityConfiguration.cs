@@ -20,7 +20,7 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
 
             builder.Property(a => a.Description)
                 .IsRequired()
-                .HasMaxLength(250);
+                .HasMaxLength(3500);
 
             builder.Property(a => a.LocationId)
                 .IsRequired();
