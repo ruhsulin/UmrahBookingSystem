@@ -4,7 +4,6 @@ using UmrahBookingSystem.Application.Common.Results;
 using UmrahBookingSystem.Application.DTOs.Activities;
 using UmrahBookingSystem.Application.DTOs.Common;
 using UmrahBookingSystem.Application.Interfaces.Services;
-using UmrahBookingSystem.Web.Areas.Admin.ViewModels;
 using UmrahBookingSystem.Web.Areas.Admin.ViewModels.Activities;
 
 namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
