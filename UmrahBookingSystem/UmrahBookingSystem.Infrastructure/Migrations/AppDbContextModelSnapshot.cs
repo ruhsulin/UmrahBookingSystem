@@ -185,8 +185,8 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .HasMaxLength(3500)
+                        .HasColumnType("nvarchar(3500)");
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()

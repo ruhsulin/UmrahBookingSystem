@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using UmrahBookingSystem.Application.Common.Results;
+using UmrahBookingSystem.Application.DTOs.Common;
 using UmrahBookingSystem.Application.DTOs.Hotels;
 using UmrahBookingSystem.Application.Interfaces.Services;
 using UmrahBookingSystem.Web.Areas.Admin.ViewModels;
@@ -233,10 +234,10 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
         }
 
         // The Web/Application boundary: IFormFile stays here, Application only sees Stream.
-        private static List<HotelImageUploadDto> ToUploadDtos(IEnumerable<IFormFile> files)
-            => files.Select(f => new HotelImageUploadDto(f.OpenReadStream(), f.FileName)).ToList();
+        private static List<ImageUploadDto> ToUploadDtos(IEnumerable<IFormFile> files)
+            => files.Select(f => new ImageUploadDto(f.OpenReadStream(), f.FileName)).ToList();
 
-        private static void DisposeUploads(IEnumerable<HotelImageUploadDto> uploads)
+        private static void DisposeUploads(IEnumerable<ImageUploadDto> uploads)
         {
             foreach (var upload in uploads)
                 upload.Content.Dispose();

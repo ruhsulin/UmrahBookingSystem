@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using UmrahBookingSystem.Application.Common.Errors;
 using UmrahBookingSystem.Application.Common.Results;
+using UmrahBookingSystem.Application.DTOs.Common;
 using UmrahBookingSystem.Application.DTOs.Hotels;
 using UmrahBookingSystem.Application.Interfaces.Repositories;
 using UmrahBookingSystem.Application.Interfaces.Services;
@@ -75,7 +76,7 @@ namespace UmrahBookingSystem.Application.Services
 
             return Result<int>.Success(hotel.Id);
         }
-        public async Task<Result<int>> AddImagesAsync(int hotelId, IReadOnlyList<HotelImageUploadDto> images,
+        public async Task<Result<int>> AddImagesAsync(int hotelId, IReadOnlyList<ImageUploadDto> images,
     CancellationToken cancellationToken = default)
         {
             if (images.Count == 0)
@@ -156,7 +157,7 @@ namespace UmrahBookingSystem.Application.Services
         }
 
         private async Task<Result<List<string>>> SaveImageFilesAsync(
-          IReadOnlyList<HotelImageUploadDto> images, CancellationToken cancellationToken)
+          IReadOnlyList<ImageUploadDto> images, CancellationToken cancellationToken)
         {
             var savedUrls = new List<string>();
             try
