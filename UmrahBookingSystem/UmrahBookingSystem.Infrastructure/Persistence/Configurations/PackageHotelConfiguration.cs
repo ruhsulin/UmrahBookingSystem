@@ -10,7 +10,11 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
         {
             base.Configure(builder);
 
-            builder.ToTable("PackageHotels");
+            builder.ToTable("PackageHotels", t =>
+            {
+                t.HasCheckConstraint("CK_PackageHotels_Nights", "[Nights] > 0");
+                t.HasCheckConstraint("CK_PackageHotels_StayOrder", "[StayOrder] > 0");
+            });
 
             builder.HasKey(ph => ph.Id);
 
@@ -19,6 +23,22 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
 
             builder.Property(ph => ph.HotelId)
                 .IsRequired();
+
+            builder.Property(ph => ph.Nights)
+                .IsRequired();
+
+            builder.Property(ph => ph.StayOrder)
+                .IsRequired();
+
+            builder.HasIndex(ph => new { ph.PackageId, ph.StayOrder })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_PackageHotels_PackageId_StayOrder");
+
+            builder.HasIndex(ph => new { ph.PackageId, ph.HotelId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_PackageHotels_PackageId_HotelId");
 
             builder.HasOne(ph => ph.Hotel)
                 .WithMany(h => h.PackageHotels)
