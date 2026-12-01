@@ -934,7 +934,13 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<int>("Nights")
+                        .HasColumnType("int");
+
                     b.Property<int>("PackageId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StayOrder")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -951,11 +957,24 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.HasIndex("HotelId");
 
-                    b.HasIndex("PackageId");
-
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("PackageHotels", (string)null);
+                    b.HasIndex("PackageId", "HotelId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PackageHotels_PackageId_HotelId")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("PackageId", "StayOrder")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PackageHotels_PackageId_StayOrder")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("PackageHotels", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PackageHotels_Nights", "[Nights] > 0");
+
+                            t.HasCheckConstraint("CK_PackageHotels_StayOrder", "[StayOrder] > 0");
+                        });
                 });
 
             modelBuilder.Entity("UmrahBookingSystem.Domain.Entities.PackageRoom", b =>
