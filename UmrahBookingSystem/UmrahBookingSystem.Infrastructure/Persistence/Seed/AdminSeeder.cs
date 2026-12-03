@@ -2,10 +2,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Collections.Generic;
+using Microsoft.Extensions.Logging;
 using System.Globalization;
-using System.Text;
 using UmrahBookingSystem.Domain.Constants;
 using UmrahBookingSystem.Domain.Entities;
 using UmrahBookingSystem.Infrastructure.Identity;
@@ -17,15 +15,23 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Seed
     {
         public static async Task SeedAsync(IServiceProvider services)
         {
+            var logger = services.GetRequiredService<ILoggerFactory>()
+                                 .CreateLogger(typeof(AdminSeeder));
+
             var section = services.GetRequiredService<IConfiguration>().GetSection("Seed:Admin");
 
             var email = section["Email"];
             var password = section["Password"];
 
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            {
+                logger.LogWarning(
+                    "Admin seed skipped: Seed:Admin:Email or Seed:Admin:Password is missing in configuration.");
                 return;
+            }
 
             var context = services.GetRequiredService<AppDbContext>();
+
             var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 
             // Idempotent: the admin already exists, nothing to do.
@@ -72,9 +78,21 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Seed
 
                 await transaction.CommitAsync();
             }
-            catch (DbUpdateException)
+            // In case two app instances seed at the same time
+            catch (DbUpdateException ex)
             {
-         
+                await transaction.RollbackAsync();
+
+                if (await userManager.FindByEmailAsync(email) is not null)
+                {
+                    logger.LogWarning(ex,
+                        "Admin seed skipped: the admin was created by another instance at the same time.");
+                    return;
+                }
+
+                logger.LogError(ex,
+                    "Admin seed failed: no admin account exists. The application will not start.");
+                throw;
             }
         }
     }
