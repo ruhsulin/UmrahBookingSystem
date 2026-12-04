@@ -38,6 +38,116 @@ namespace UmrahBookingSystem.Application.Services
             return Result<List<PackageDto>>.Success(packages);
         }
 
+        public async Task<Result<UpdatePackageDto>> GetForEditAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var package = await _packageRepository.GetForEditAsync(id, cancellationToken);
+            if (package is null)
+                return Result<UpdatePackageDto>.Failure(PackageErrors.NotFound);
+
+            var dto = new UpdatePackageDto
+            {
+                Id = package.Id,
+                PackageName = package.PackageName,
+                Description = package.Description,
+                CurrentCoverImageUrl = package.CoverImageUrl,
+                // .DateTime is the wall-clock time in the stored offset: Albanian time out, Albanian time back in.
+                DepartureLocal = package.DepartureAt.DateTime,
+                ReturnLocal = package.ReturnAt.DateTime,
+                AirlineName = package.AirlineName,
+                DepartureFlightNumber = package.DepartureFlightNumber,
+                ReturnFlightNumber = package.ReturnFlightNumber,
+                DepartureAirport = package.DepartureAirport,
+                ArrivalAirport = package.ArrivalAirport,
+                TransitAirport = package.TransitAirport,
+                MaxPassenger = package.MaxPassenger,
+                BaggageAllowance = package.BaggageAllowance,
+                InfantPrice = package.InfantPrice,
+                Rooms = package.PackageRooms
+                    .Select(r => new PackageRoomDto { RoomType = r.RoomType, PricePerPerson = r.PricePerPerson })
+                    .ToList(),
+                Hotels = package.PackageHotels
+                    .OrderBy(h => h.StayOrder)
+                    .Select(h => new PackageHotelDto { HotelId = h.HotelId, Nights = h.Nights, StayOrder = h.StayOrder })
+                    .ToList(),
+                ServiceIds = package.PackageServices.Select(s => s.ServiceId).ToList(),
+                ActivityIds = package.PackageActivities.Select(a => a.ActivityId).ToList()
+            };
+
+            return Result<UpdatePackageDto>.Success(dto);
+        }
+
+        public async Task<Result<int>> UpdateAsync(UpdatePackageDto dto, CancellationToken cancellationToken = default)
+        {
+            var errors = await ValidateAsync(dto, cancellationToken);
+            if (errors.Count > 0)
+                return Result<int>.Failure(errors.ToArray());
+
+            var package = await _packageRepository.GetForEditAsync(dto.Id, cancellationToken);
+            if (package is null)
+                return Result<int>.Failure(PackageErrors.NotFound);
+
+            //  Capacity can't go below booked seats.
+            var bookedSeats = package.MaxPassenger - package.AvailableSpots;
+            if (dto.MaxPassenger!.Value < bookedSeats)
+                return Result<int>.Failure(PackageErrors.MaxPassengerBelowBooked(bookedSeats));
+
+            string? newCoverUrl = null;
+            if (dto.NewCoverImage is not null)
+            {
+                var saved = await _fileStorageService.SaveAsync(
+                    dto.NewCoverImage.Content, dto.NewCoverImage.FileName, ImageFolder, cancellationToken);
+                if (saved.IsFailure)
+                    return Result<int>.Failure(saved.Errors.ToArray());
+                newCoverUrl = saved.Value!;
+            }
+            var oldCoverUrl = package.CoverImageUrl;
+
+            package.AvailableSpots += dto.MaxPassenger.Value - package.MaxPassenger;
+            ApplyFields(package, dto);
+            if (newCoverUrl is not null)
+                package.CoverImageUrl = newCoverUrl;
+
+            ReconcileRooms(package, dto.Rooms);
+            ReconcileServices(package, dto.ServiceIds);
+            ReconcileActivities(package, dto.ActivityIds);
+            var (finalOrders, newHotels) = PrepareHotels(package, dto.Hotels);
+
+            try
+            {
+                await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+                // Save 1: everything, with kept hotels parked at order + 100 (decision 8).
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+                // Save 2: final stay orders and the new hotels. A unique index is checked per statement,
+                // so a direct swap (1↔2) would break IX_PackageHotels_PackageId_StayOrder (UBS-112).
+                foreach (var (row, order) in finalOrders)
+                    row.StayOrder = order;
+                foreach (var row in newHotels)
+                    package.PackageHotels.Add(row);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch (UniqueConstraintException)
+            {
+                // The transaction was disposed without commit, so both saves were rolled back.
+                await DeleteFileAsync(newCoverUrl);
+                return Result<int>.Failure(PackageErrors.DuplicateLink);
+            }
+            catch
+            {
+                await DeleteFileAsync(newCoverUrl);
+                throw;
+            }
+
+            // Only after the commit: a failed save must keep the old cover (DB first, files after, UBS-58).
+            if (newCoverUrl is not null)
+                await DeleteFileAsync(oldCoverUrl);
+
+            return Result<int>.Success(package.Id);
+        }
+
         public async Task<Result<int>> CreateAsync(CreatePackageDto dto, CancellationToken cancellationToken = default)
         {
             var errors = await ValidateAsync(dto, cancellationToken);
@@ -56,7 +166,7 @@ namespace UmrahBookingSystem.Application.Services
             var package = new Package
             {
                 CoverImageUrl = saved.Value!,
-                // Decision 12: free seats start equal to capacity.
+                // free seats start equal to capacity.
                 AvailableSpots = dto.MaxPassenger!.Value,
                 PackageRooms = dto.Rooms
                     .Where(r => r.PricePerPerson is not null)
@@ -84,7 +194,6 @@ namespace UmrahBookingSystem.Application.Services
             return Result<int>.Success(package.Id);
         }
 
-        // Copies the fields create and edit share. AvailableSpots and the cover image are set by the caller.
         private void ApplyFields(Package package, IPackageInput input)
         {
             package.PackageName = input.PackageName.Trim();
@@ -100,6 +209,72 @@ namespace UmrahBookingSystem.Application.Services
             package.MaxPassenger = input.MaxPassenger!.Value;
             package.BaggageAllowance = input.BaggageAllowance!.Value;
             package.InfantPrice = input.InfantPrice!.Value;
+        }
+
+        private void ReconcileRooms(Package package, List<PackageRoomDto> rooms)
+        {
+            var wanted = rooms
+                .Where(r => r.PricePerPerson is not null)
+                .GroupBy(r => r.RoomType)
+                .ToDictionary(g => g.Key, g => g.Last().PricePerPerson!.Value);
+
+            var existing = package.PackageRooms.ToList();
+            _packageRepository.RemoveLinks(existing.Where(r => !wanted.ContainsKey(r.RoomType)));
+
+            foreach (var room in existing.Where(r => wanted.ContainsKey(r.RoomType)))
+                room.PricePerPerson = wanted[room.RoomType];
+
+            var existingTypes = existing.Select(r => r.RoomType).ToHashSet();
+            foreach (var (type, price) in wanted.Where(w => !existingTypes.Contains(w.Key)))
+                package.PackageRooms.Add(new PackageRoom { RoomType = type, PricePerPerson = price });
+        }
+
+        private void ReconcileServices(Package package, List<int> serviceIds)
+        {
+            var wanted = serviceIds.ToHashSet();
+            var existing = package.PackageServices.ToList();
+            _packageRepository.RemoveLinks(existing.Where(s => !wanted.Contains(s.ServiceId)));
+
+            var existingIds = existing.Select(s => s.ServiceId).ToHashSet();
+            foreach (var id in wanted.Where(id => !existingIds.Contains(id)))
+                package.PackageServices.Add(new PackageServiceLink { ServiceId = id });
+        }
+
+        private void ReconcileActivities(Package package, List<int> activityIds)
+        {
+            var wanted = activityIds.ToHashSet();
+            var existing = package.PackageActivities.ToList();
+            _packageRepository.RemoveLinks(existing.Where(a => !wanted.Contains(a.ActivityId)));
+
+            var existingIds = existing.Select(a => a.ActivityId).ToHashSet();
+            foreach (var id in wanted.Where(id => !existingIds.Contains(id)))
+                package.PackageActivities.Add(new PackageActivity { ActivityId = id });
+        }
+
+        private (List<(PackageHotel Row, int Order)> FinalOrders, List<PackageHotel> NewHotels)
+            PrepareHotels(Package package, List<PackageHotelDto> hotels)
+        {
+            var wanted = hotels.ToDictionary(h => h.HotelId); 
+            var existing = package.PackageHotels.ToList();
+            var finalOrders = new List<(PackageHotel Row, int Order)>();
+
+            _packageRepository.RemoveLinks(existing.Where(h => !wanted.ContainsKey(h.HotelId)));
+
+            foreach (var row in existing.Where(h => wanted.ContainsKey(h.HotelId)))
+            {
+                var input = wanted[row.HotelId];
+                row.Nights = input.Nights!.Value;
+                finalOrders.Add((row, input.StayOrder!.Value));
+                row.StayOrder += 100;
+            }
+
+            var existingIds = existing.Select(h => h.HotelId).ToHashSet();
+            var newHotels = hotels
+                .Where(h => !existingIds.Contains(h.HotelId))
+                .Select(h => new PackageHotel { HotelId = h.HotelId, Nights = h.Nights!.Value, StayOrder = h.StayOrder!.Value })
+                .ToList();
+
+            return (finalOrders, newHotels);
         }
 
         private async Task<Error?> SaveChangesOrDeleteFileAsync(string? newFileUrl, CancellationToken cancellationToken)

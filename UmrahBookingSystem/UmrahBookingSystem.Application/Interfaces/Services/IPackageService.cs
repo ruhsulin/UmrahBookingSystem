@@ -10,5 +10,10 @@ namespace UmrahBookingSystem.Application.Interfaces.Services
 
         // Creates the package with all its bridge rows in one save, or nothing at all.
         Task<Result<int>> CreateAsync(CreatePackageDto dto, CancellationToken cancellationToken = default);
+
+        Task<Result<UpdatePackageDto>> GetForEditAsync(int id, CancellationToken cancellationToken = default);
+
+        // Updates fields and reconciles every bridge table; all or nothing.
+        Task<Result<int>> UpdateAsync(UpdatePackageDto dto, CancellationToken cancellationToken = default);
     }
 }
