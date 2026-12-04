@@ -890,9 +890,12 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.HasIndex("DeletedBy");
 
-                    b.HasIndex("PackageId");
-
                     b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("PackageId", "ActivityId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PackageActivities_PackageId_ActivityId")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("PackageActivities", (string)null);
                 });
@@ -1079,11 +1082,14 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.HasIndex("DeletedBy");
 
-                    b.HasIndex("PackageId");
-
                     b.HasIndex("ServiceId");
 
                     b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("PackageId", "ServiceId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PackageServices_PackageId_ServiceId")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("PackageServices", (string)null);
                 });
