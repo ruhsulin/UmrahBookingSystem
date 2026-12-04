@@ -15,15 +15,19 @@ namespace UmrahBookingSystem.Infrastructure.Services
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IBusinessClock _businessClock;
+
         private readonly AppDbContext _context;
 
         public AuthService(
             SignInManager<ApplicationUser> signInManager,
             UserManager<ApplicationUser> userManager,
+            IBusinessClock businessClock,
             AppDbContext context)
         {
             _signInManager = signInManager;
             _userManager = userManager;
+            _businessClock = businessClock;
             _context = context;
         }
 
@@ -116,10 +120,11 @@ namespace UmrahBookingSystem.Infrastructure.Services
 
         public Task LogoutAsync() => _signInManager.SignOutAsync();
 
-        private static List<Error> ValidateRegistration(RegisterDto dto)
+        private List<Error> ValidateRegistration(RegisterDto dto)
         {
             var errors = new List<Error>();
-            var today = DateTime.UtcNow.Date;
+            // Business date (CET/CEST), not UTC: UBS-106 rule 3.
+            var today = _businessClock.Today.ToDateTime(TimeOnly.MinValue);
 
             if (string.IsNullOrWhiteSpace(dto.FirstName))
                 errors.Add(AuthErrors.FirstNameRequired);

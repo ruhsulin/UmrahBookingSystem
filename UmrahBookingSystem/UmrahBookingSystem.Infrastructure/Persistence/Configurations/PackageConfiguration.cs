@@ -18,13 +18,10 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(250);
 
-            builder.Property(p => p.DepartureDate)
+            builder.Property(p => p.DepartureAt)
                 .IsRequired();
 
-            builder.Property(p => p.ReturnDate)
-                .IsRequired();
-
-            builder.Property(p => p.DepartureTime)
+            builder.Property(p => p.ReturnAt)
                 .IsRequired();
 
             builder.Property(p => p.MaxPassenger)
@@ -64,9 +61,6 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
             builder.Property(p => p.ReturnFlightNumber)
                 .IsRequired()
                 .HasMaxLength(25);
-
-            builder.Property(p => p.ReturnTime)
-                .IsRequired();
 
             builder.Property(p => p.AvailableSpots)
                 .IsRequired();
