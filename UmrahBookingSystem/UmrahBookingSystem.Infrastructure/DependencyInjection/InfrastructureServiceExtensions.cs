@@ -96,6 +96,8 @@ namespace UmrahBookingSystem.Infrastructure.DependencyInjection
         {
             services.AddScoped<IFileStorageService, LocalFileStorageService>();
             services.AddScoped<IAuthService, AuthService>();
+            services.AddSingleton(TimeProvider.System);
+            services.AddSingleton<IBusinessClock, BusinessClock>();
 
             return services;
         }
