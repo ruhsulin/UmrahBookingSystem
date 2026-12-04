@@ -783,16 +783,13 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<DateTime>("DepartureDate")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTimeOffset>("DepartureAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("DepartureFlightNumber")
                         .IsRequired()
                         .HasMaxLength(25)
                         .HasColumnType("nvarchar(25)");
-
-                    b.Property<DateTime>("DepartureTime")
-                        .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -816,16 +813,13 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
-                    b.Property<DateTime>("ReturnDate")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTimeOffset>("ReturnAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("ReturnFlightNumber")
                         .IsRequired()
                         .HasMaxLength(25)
                         .HasColumnType("nvarchar(25)");
-
-                    b.Property<DateTime>("ReturnTime")
-                        .HasColumnType("datetime2");
 
                     b.Property<string>("TransitAirport")
                         .HasMaxLength(100)
