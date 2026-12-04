@@ -2,7 +2,7 @@
 
 namespace UmrahBookingSystem.Domain.Entities
 {
-    public class Package : BaseEntity
+    public class Package : BaseEntity, IEntity<int>
     {
         public int Id { get; set; }
         public string PackageName { get; set; } = null!;

@@ -1,0 +1,164 @@
+﻿@model UmrahBookingSystem.Web.Areas.Admin.ViewModels.Packages.EditPackageViewModel
+
+@{
+    ViewData["Title"] = "Edit package";
+}
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data" style="max-width: 960px">
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    @* Carried through a failed post: which package, and which flyer to show. *@
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="CurrentCoverImageUrl" />
+
+    <div class="card card-body mb-3">
+        <h5 class="mb-3">Package</h5>
+        <div class="mb-3">
+            <label asp-for="PackageName" class="form-label">Package name</label>
+            <input asp-for="PackageName" class="form-control" maxlength="250" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="6" maxlength="2500"></textarea>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Cover image (flyer)</label>
+            <div class="mb-2">
+                <img src="@Model.CurrentCoverImageUrl" alt="@Model.PackageName" style="max-height: 200px" class="rounded border" />
+            </div>
+            <input asp-for="NewCoverImage" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+            <div class="form-text">Optional. A new file replaces the current flyer.</div>
+        </div>
+    </div>
+
+    <div class="card card-body mb-3">
+        <h5 class="mb-3">Flights</h5>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="DepartureLocal" class="form-label">Departure (Kosovo time)</label>
+                <input asp-for="DepartureLocal" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="ReturnLocal" class="form-label">Return (Saudi time)</label>
+                <input asp-for="ReturnLocal" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="AirlineName" class="form-label">Airline</label>
+                <input asp-for="AirlineName" class="form-control" maxlength="250" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="DepartureFlightNumber" class="form-label">Departure flight number</label>
+                <input asp-for="DepartureFlightNumber" class="form-control" maxlength="25" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="ReturnFlightNumber" class="form-label">Return flight number</label>
+                <input asp-for="ReturnFlightNumber" class="form-control" maxlength="25" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="DepartureAirport" class="form-label">Departure airport</label>
+                <input asp-for="DepartureAirport" class="form-control" maxlength="100" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="ArrivalAirport" class="form-label">Arrival airport</label>
+                <input asp-for="ArrivalAirport" class="form-control" maxlength="100" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="TransitAirport" class="form-label">Transit airport (optional)</label>
+                <input asp-for="TransitAirport" class="form-control" maxlength="100" />
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-body mb-3">
+        <h5 class="mb-3">Capacity and prices</h5>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="MaxPassenger" class="form-label">Capacity (seats)</label>
+                <input asp-for="MaxPassenger" type="number" min="1" class="form-control" />
+                <div class="form-text">Free seats change by the same number.</div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="BaggageAllowance" class="form-label">Baggage allowance (kg)</label>
+                <input asp-for="BaggageAllowance" type="number" min="0" class="form-control" />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="InfantPrice" class="form-label">Infant price (€, 0 = free)</label>
+                <input asp-for="InfantPrice" type="number" min="0" step="0.01" class="form-control" />
+            </div>
+        </div>
+
+        <label class="form-label">Price per person by room type (leave empty if not offered)</label>
+        <table class="table table-sm align-middle" style="max-width: 420px">
+            <tbody>
+                @for (var i = 0; i < Model.Rooms.Count; i++)
+                {
+                    <tr>
+                        <td>
+                            @Model.Rooms[i].RoomType
+                            <input type="hidden" asp-for="Rooms[i].RoomType" />
+                        </td>
+                        <td>
+                            <input asp-for="Rooms[i].PricePerPerson" type="number" min="0" step="0.01" class="form-control" placeholder="€" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card card-body mb-3">
+        <h5 class="mb-3">Hotels</h5>
+        <div class="form-text mb-2">Stay order 1 is the first city. The nights must add up to the trip nights. Set a row to "No hotel" to remove it.</div>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr><th>Hotel</th><th style="width: 120px">Nights</th><th style="width: 120px">Stay order</th></tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Hotels.Count; i++)
+                {
+                    <tr>
+                        <td>
+                            <select asp-for="Hotels[i].HotelId" asp-items="Model.HotelOptions" class="form-select">
+                                <option value="0">-- No hotel --</option>
+                            </select>
+                        </td>
+                        <td><input asp-for="Hotels[i].Nights" type="number" min="1" class="form-control" /></td>
+                        <td><input asp-for="Hotels[i].StayOrder" type="number" min="1" class="form-control" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card card-body mb-3">
+        <div class="row">
+            <div class="col-md-6">
+                <h5 class="mb-3">Included services</h5>
+                @foreach (var service in Model.ServiceOptions)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="ServiceIds" value="@service.Value"
+                               id="service-@service.Value" checked="@Model.ServiceIds.Contains(int.Parse(service.Value))" />
+                        <label class="form-check-label" for="service-@service.Value">@service.Text</label>
+                    </div>
+                }
+            </div>
+            <div class="col-md-6">
+                <h5 class="mb-3">Activities (optional)</h5>
+                @foreach (var activity in Model.ActivityOptions)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="ActivityIds" value="@activity.Value"
+                               id="activity-@activity.Value" checked="@Model.ActivityIds.Contains(int.Parse(activity.Value))" />
+                        <label class="form-check-label" for="activity-@activity.Value">@activity.Text</label>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mb-4">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

@@ -34,6 +34,9 @@ namespace UmrahBookingSystem.Infrastructure.Services
         public DateTimeOffset FromBusinessTime(DateTime localTime) =>
             ToOffset(localTime, _businessZone);
 
+        public bool IsValidBusinessTime(DateTime localTime) =>
+    !_businessZone.IsInvalidTime(DateTime.SpecifyKind(localTime, DateTimeKind.Unspecified));
+
         public DateTimeOffset FromSaudiTime(DateTime localTime) =>
             ToOffset(localTime, _saudiZone);
 

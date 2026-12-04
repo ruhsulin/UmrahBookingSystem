@@ -1,0 +1,59 @@
+﻿@model IEnumerable<UmrahBookingSystem.Application.DTOs.Packages.PackageDto>
+
+@{
+    ViewData["Title"] = "Packages";
+}
+
+<div class="d-flex justify-content-end mb-3">
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> New package
+    </a>
+</div>
+
+@if (ViewData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No packages yet.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Departure</th>
+                <th>Return</th>
+                <th class="text-end">Capacity</th>
+                <th class="text-end">Available</th>
+                <th class="text-end">From (per person)</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var package in Model)
+            {
+                <tr class="align-middle">
+                    <td>@package.PackageName</td>
+                    @* Each time in its own zone, as on the ticket (UBS-106). *@
+                    <td>@package.DepartureAt.ToString("dd-MM-yyyy HH:mm")</td>
+                    <td>@package.ReturnAt.ToString("dd-MM-yyyy HH:mm") <span class="text-muted small">(Saudi time)</span></td>
+                    <td class="text-end">@package.MaxPassenger</td>
+                    <td class="text-end">@package.AvailableSpots</td>
+                    <td class="text-end">@(package.LowestPrice is decimal price ? $"€ {price:N2}" : "—")</td>
+                    <td class="text-end">
+                        <a asp-action="Edit" asp-route-id="@package.Id" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@package.Id" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash"></i> Delete
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
