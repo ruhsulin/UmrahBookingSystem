@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using UmrahBookingSystem.Application.Common.Errors;
 using UmrahBookingSystem.Application.Common.Results;
 using UmrahBookingSystem.Application.DTOs.Common;
 using UmrahBookingSystem.Application.DTOs.Packages;
@@ -107,8 +108,111 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
+        {
+            var result = await _packageService.GetForEditAsync(id, cancellationToken);
+            if (result.IsFailure || result.Value is null)
+                return NotFound(); // unknown or soft-deleted Id
+
+            var dto = result.Value;
+            var model = new EditPackageViewModel
+            {
+                Id = dto.Id,
+                PackageName = dto.PackageName,
+                Description = dto.Description,
+                CurrentCoverImageUrl = dto.CurrentCoverImageUrl,
+                DepartureLocal = dto.DepartureLocal,
+                ReturnLocal = dto.ReturnLocal,
+                AirlineName = dto.AirlineName,
+                DepartureFlightNumber = dto.DepartureFlightNumber,
+                ReturnFlightNumber = dto.ReturnFlightNumber,
+                DepartureAirport = dto.DepartureAirport,
+                ArrivalAirport = dto.ArrivalAirport,
+                TransitAirport = dto.TransitAirport,
+                MaxPassenger = dto.MaxPassenger,
+                BaggageAllowance = dto.BaggageAllowance,
+                InfantPrice = dto.InfantPrice,
+                Rooms = dto.Rooms,
+                Hotels = dto.Hotels,
+                ServiceIds = dto.ServiceIds,
+                ActivityIds = dto.ActivityIds
+            };
+
+            await PrepareFormAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequestSizeLimit(MaxUploadRequestBytes)]
+        public async Task<IActionResult> Edit(EditPackageViewModel model, CancellationToken cancellationToken)
+        {
+            if (!ModelState.IsValid)
+            {
+                await PrepareFormAsync(model, cancellationToken);
+                return View(model);
+            }
+
+            var dto = new UpdatePackageDto
+            {
+                Id = model.Id,
+                PackageName = model.PackageName,
+                Description = model.Description,
+                NewCoverImage = ToUploadDto(model.NewCoverImage),
+                DepartureLocal = model.DepartureLocal,
+                ReturnLocal = model.ReturnLocal,
+                AirlineName = model.AirlineName,
+                DepartureFlightNumber = model.DepartureFlightNumber,
+                ReturnFlightNumber = model.ReturnFlightNumber,
+                DepartureAirport = model.DepartureAirport,
+                ArrivalAirport = model.ArrivalAirport,
+                TransitAirport = model.TransitAirport,
+                MaxPassenger = model.MaxPassenger,
+                BaggageAllowance = model.BaggageAllowance,
+                InfantPrice = model.InfantPrice,
+                Rooms = model.Rooms,
+                Hotels = model.Hotels.Where(h => h.HotelId > 0).ToList(),
+                ServiceIds = model.ServiceIds,
+                ActivityIds = model.ActivityIds
+            };
+
+            Result<int> result;
+            try
+            {
+                result = await _packageService.UpdateAsync(dto, cancellationToken);
+            }
+            finally
+            {
+                dto.NewCoverImage?.Content.Dispose();
+            }
+
+            if (result.IsFailure)
+            {
+                if (result.Errors.Contains(PackageErrors.NotFound))
+                    return NotFound();
+
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(string.Empty, error.Message);
+
+                await PrepareFormAsync(model, cancellationToken);
+                return View(model);
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+       
         // Fills the rows and dropdowns the form needs; called on GET and after every failed post.
         private async Task PrepareFormAsync(CreatePackageViewModel model, CancellationToken cancellationToken)
+        {
+            model.Rooms = CompleteRoomRows(model.Rooms);
+            model.Hotels = CompleteHotelRows(model.Hotels);
+            model.HotelOptions = await GetHotelOptionsAsync(cancellationToken);
+            model.ServiceOptions = await GetServiceOptionsAsync(cancellationToken);
+            model.ActivityOptions = await GetActivityOptionsAsync(cancellationToken);
+        }
+
+        private async Task PrepareFormAsync(EditPackageViewModel model, CancellationToken cancellationToken)
         {
             model.Rooms = CompleteRoomRows(model.Rooms);
             model.Hotels = CompleteHotelRows(model.Hotels);
