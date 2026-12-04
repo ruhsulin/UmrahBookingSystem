@@ -22,7 +22,6 @@ namespace UmrahBookingSystem.Infrastructure.Services
             var businessZoneId = configuration["BusinessTimeZone"]
                 ?? throw new InvalidOperationException("BusinessTimeZone is not configured.");
 
-            // Throws TimeZoneNotFoundException at startup if the id is wrong: fail fast.
             _businessZone = TimeZoneInfo.FindSystemTimeZoneById(businessZoneId);
             _saudiZone = TimeZoneInfo.FindSystemTimeZoneById(SaudiTimeZoneId);
         }
