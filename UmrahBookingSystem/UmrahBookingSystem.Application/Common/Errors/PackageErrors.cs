@@ -48,6 +48,8 @@ namespace UmrahBookingSystem.Application.Common.Errors
             new("Package.RoomRequired", "Add a price for at least one room type.");
         public static readonly Error RoomPriceInvalid =
             new("Package.RoomPriceInvalid", "A room price must be greater than 0.");
+        public static readonly Error RoomTypeInvalid =
+    new("Package.RoomTypeInvalid", "Unknown room type.");
 
         // Hotels
         public static readonly Error HotelRequired =

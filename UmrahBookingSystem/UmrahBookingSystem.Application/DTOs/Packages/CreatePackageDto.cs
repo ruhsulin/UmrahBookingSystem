@@ -2,7 +2,7 @@
 
 namespace UmrahBookingSystem.Application.DTOs.Packages
 {
-    public class CreatePackageDto
+    public class CreatePackageDto : IPackageInput
     {
         public string PackageName { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
