@@ -81,7 +81,7 @@ namespace UmrahBookingSystem.Application.Common.Errors
             new("Package.HasBookings", "This package has bookings and cannot be deleted.");
 
         public static Error TooLong(string field, int max) =>
-            new($"Package.{field}TooLong", $"{field} can be at most {max} characters.");
+       new($"Package.{field.Replace(" ", "")}TooLong", $"{field} can be at most {max} characters.");
 
         public static Error NightsDoNotMatchTrip(int hotelNights, int tripNights) =>
             new("Package.NightsDoNotMatchTrip",
