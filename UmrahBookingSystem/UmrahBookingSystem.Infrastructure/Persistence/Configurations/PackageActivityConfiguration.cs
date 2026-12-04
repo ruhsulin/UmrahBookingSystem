@@ -20,6 +20,11 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
             builder.Property(pa => pa.ActivityId)
                 .IsRequired();
 
+            builder.HasIndex(pa => new { pa.PackageId, pa.ActivityId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("IX_PackageActivities_PackageId_ActivityId");
+
             builder.HasOne(pa => pa.Activity)
                 .WithMany(a => a.PackageActivities)
                 .HasForeignKey(pa => pa.ActivityId)
