@@ -1,0 +1,26 @@
+﻿@model UmrahBookingSystem.Web.Areas.Admin.ViewModels.Packages.DeletePackageViewModel
+
+@{
+    ViewData["Title"] = "Delete package";
+}
+
+<form asp-action="Delete" method="post" class="card card-body" style="max-width: 640px">
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="PackageName" />
+    <input type="hidden" asp-for="DepartureLocal" />
+
+    <p>Are you sure you want to delete this package?</p>
+    <dl class="row">
+        <dt class="col-sm-3">Name</dt>
+        <dd class="col-sm-9">@Model.PackageName</dd>
+        <dt class="col-sm-3">Departure</dt>
+        <dd class="col-sm-9">@Model.DepartureLocal?.ToString("dd-MM-yyyy HH:mm")</dd>
+    </dl>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

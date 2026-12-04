@@ -201,7 +201,41 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-       
+
+
+        [HttpGet]
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+        {
+            var result = await _packageService.GetForEditAsync(id, cancellationToken);
+            if (result.IsFailure || result.Value is null)
+                return NotFound();
+
+            return View(new DeletePackageViewModel
+            {
+                Id = result.Value.Id,
+                PackageName = result.Value.PackageName,
+                DepartureLocal = result.Value.DepartureLocal
+            });
+        }
+
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(DeletePackageViewModel model, CancellationToken cancellationToken)
+        {
+            var result = await _packageService.DeleteAsync(model.Id, cancellationToken);
+            if (result.IsFailure)
+            {
+                if (result.Errors.Contains(PackageErrors.NotFound))
+                    return NotFound();
+
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(string.Empty, error.Message);
+                return View(model);
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
         // Fills the rows and dropdowns the form needs; called on GET and after every failed post.
         private async Task PrepareFormAsync(CreatePackageViewModel model, CancellationToken cancellationToken)
         {

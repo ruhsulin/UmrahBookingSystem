@@ -15,5 +15,8 @@ namespace UmrahBookingSystem.Application.Interfaces.Services
 
         // Updates fields and reconciles every bridge table; all or nothing.
         Task<Result<int>> UpdateAsync(UpdatePackageDto dto, CancellationToken cancellationToken = default);
+
+        // Soft-deletes the package and its bridge rows; blocked when bookings exist.
+        Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default);
     }
 }

@@ -148,6 +148,25 @@ namespace UmrahBookingSystem.Application.Services
             return Result<int>.Success(package.Id);
         }
 
+        public async Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var package = await _packageRepository.GetForEditAsync(id, cancellationToken);
+            if (package is null)
+                return Result<int>.Failure(PackageErrors.NotFound);
+
+            if (await _packageRepository.HasBookingsAsync(id, cancellationToken))
+                return Result<int>.Failure(PackageErrors.HasBookings);
+
+            var coverUrl = package.CoverImageUrl;
+
+            _packageRepository.DeleteWithDetails(package);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            await DeleteFileAsync(coverUrl);
+
+            return Result<int>.Success(id);
+        }
+
         public async Task<Result<int>> CreateAsync(CreatePackageDto dto, CancellationToken cancellationToken = default)
         {
             var errors = await ValidateAsync(dto, cancellationToken);
