@@ -76,6 +76,27 @@ namespace UmrahBookingSystem.Application.Services
             return Result<UpdatePackageDto>.Success(dto);
         }
 
+        public async Task<Result<PackageDetailsDto>> GetDetailsAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var details = await _packageRepository.GetDetailsAsync(id, cancellationToken);
+            if (details is null)
+                return Result<PackageDetailsDto>.Failure(PackageErrors.NotFound);
+
+            // hotel 1 checks in on the departure date (early arrival counts as the previous night);
+            var checkIn = DateOnly.FromDateTime(details.DepartureAt.DateTime);
+            foreach (var hotel in details.Hotels) 
+            {
+                hotel.CheckIn = checkIn;
+                hotel.CheckOut = checkIn.AddDays(hotel.Nights);
+                checkIn = hotel.CheckOut;
+            }
+
+            // Sorted by enum value (Single = 1 … Quad = 4)
+            details.Rooms = details.Rooms.OrderBy(r => r.RoomType).ToList();
+
+            return Result<PackageDetailsDto>.Success(details);
+        }
+
         public async Task<Result<int>> UpdateAsync(UpdatePackageDto dto, CancellationToken cancellationToken = default)
         {
             var errors = await ValidateAsync(dto, cancellationToken);
