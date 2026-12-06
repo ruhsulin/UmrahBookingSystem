@@ -45,6 +45,16 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+        {
+            var result = await _packageService.GetDetailsAsync(id, cancellationToken);
+            if (result.IsFailure)
+                return NotFound(); // unknown or soft-deleted Id
+
+            return View(result.Value);
+        }
+
+        [HttpGet]
         public async Task<IActionResult> Create(CancellationToken cancellationToken)
         {
             var model = new CreatePackageViewModel();
