@@ -39,6 +39,59 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                 .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         }
 
+        public async Task<PackageDetailsDto?> GetDetailsAsync(int id, CancellationToken cancellationToken = default)
+        {
+            return await _dbSet
+                .Where(p => p.Id == id)
+                .Select(p => new PackageDetailsDto
+                {
+                    Id = p.Id,
+                    PackageName = p.PackageName,
+                    Description = p.Description,
+                    CoverImageUrl = p.CoverImageUrl,
+                    DepartureAt = p.DepartureAt,
+                    ReturnAt = p.ReturnAt,
+                    AirlineName = p.AirlineName,
+                    DepartureFlightNumber = p.DepartureFlightNumber,
+                    ReturnFlightNumber = p.ReturnFlightNumber,
+                    DepartureAirport = p.DepartureAirport,
+                    ArrivalAirport = p.ArrivalAirport,
+                    TransitAirport = p.TransitAirport,
+                    MaxPassenger = p.MaxPassenger,
+                    AvailableSpots = p.AvailableSpots,
+                    BaggageAllowance = p.BaggageAllowance,
+                    InfantPrice = p.InfantPrice,
+                    Hotels = p.PackageHotels
+                        .OrderBy(h => h.StayOrder)
+                        .Select(h => new PackageDetailsHotelDto
+                        {
+                            HotelName = h.Hotel.HotelName,
+                            Stars = h.Hotel.Stars,
+                            CityName = h.Hotel.Location.City.CityName,
+                            Nights = h.Nights,
+                            StayOrder = h.StayOrder
+                        })
+                        .ToList(),
+                    Rooms = p.PackageRooms
+                        .Select(r => new PackageRoomDto { RoomType = r.RoomType, PricePerPerson = r.PricePerPerson })
+                        .ToList(),
+                    ServiceNames = p.PackageServices
+                        .Select(s => s.Service.ServiceName)
+                        .OrderBy(name => name)
+                        .ToList(),
+                    Activities = p.PackageActivities
+                        .OrderBy(a => a.Activity.ActivityName)
+                        .Select(a => new PackageDetailsActivityDto
+                        {
+                            ActivityName = a.Activity.ActivityName,
+                            CityName = a.Activity.Location.City.CityName
+                        })
+                        .ToList()
+                })
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
         public async Task<bool> HasBookingsAsync(int packageId, CancellationToken cancellationToken = default)
         {
             return await _dbContext.Set<Booking>()

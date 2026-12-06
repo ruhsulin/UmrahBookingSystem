@@ -12,6 +12,9 @@ namespace UmrahBookingSystem.Application.Interfaces.Repositories
         // Tracked, with all four bridge tables, for edit and delete.
         Task<Package?> GetForEditAsync(int id, CancellationToken cancellationToken = default);
 
+        // Select projection for the details page; split query: one SQL query per collection.
+        Task<PackageDetailsDto?> GetDetailsAsync(int id, CancellationToken cancellationToken = default);
+
         Task<bool> HasBookingsAsync(int packageId, CancellationToken cancellationToken = default);
 
         // True when every id belongs to an existing, not soft-deleted row.
