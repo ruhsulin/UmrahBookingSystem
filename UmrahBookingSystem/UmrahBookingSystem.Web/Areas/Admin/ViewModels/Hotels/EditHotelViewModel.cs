@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using UmrahBookingSystem.Application.DTOs.Hotels;
 
-namespace UmrahBookingSystem.Web.Areas.Admin.ViewModels
+namespace UmrahBookingSystem.Web.Areas.Admin.ViewModels.Hotels
 {
     public class EditHotelViewModel
     {

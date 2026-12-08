@@ -4,7 +4,7 @@ using UmrahBookingSystem.Application.Common.Results;
 using UmrahBookingSystem.Application.DTOs.Common;
 using UmrahBookingSystem.Application.DTOs.Hotels;
 using UmrahBookingSystem.Application.Interfaces.Services;
-using UmrahBookingSystem.Web.Areas.Admin.ViewModels;
+using UmrahBookingSystem.Web.Areas.Admin.ViewModels.Hotels;
 
 namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
 {

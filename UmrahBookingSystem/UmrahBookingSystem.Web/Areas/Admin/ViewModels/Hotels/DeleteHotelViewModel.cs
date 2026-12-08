@@ -1,4 +1,4 @@
-﻿namespace UmrahBookingSystem.Web.Areas.Admin.ViewModels
+﻿namespace UmrahBookingSystem.Web.Areas.Admin.ViewModels.Hotels
 {
     public class DeleteHotelViewModel
     {

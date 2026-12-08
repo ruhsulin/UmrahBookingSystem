@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace UmrahBookingSystem.Web.Areas.Admin.ViewModels
+namespace UmrahBookingSystem.Web.Areas.Admin.ViewModels.Hotels
 {
     public class CreateHotelViewModel
     {
