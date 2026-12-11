@@ -9,5 +9,8 @@
         public int MaxPassenger { get; set; }
         public int AvailableSpots { get; set; }
         public decimal? LowestPrice { get; set; }
+        public int HotelNights { get; set; }
+        public int TripNights { get; set; }
+        public bool NightsMismatch => HotelNights != TripNights;
     }
 }

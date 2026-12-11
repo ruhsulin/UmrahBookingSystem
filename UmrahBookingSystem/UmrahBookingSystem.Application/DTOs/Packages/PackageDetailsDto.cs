@@ -18,6 +18,9 @@
         public int AvailableSpots { get; set; }
         public int BaggageAllowance { get; set; }
         public decimal? InfantPrice { get; set; }
+        public int HotelNights { get; set; }
+        public int TripNights { get; set; }
+        public bool NightsMismatch => HotelNights != TripNights;
 
         public List<PackageDetailsHotelDto> Hotels { get; set; } = new();
         public List<PackageRoomDto> Rooms { get; set; } = new();
