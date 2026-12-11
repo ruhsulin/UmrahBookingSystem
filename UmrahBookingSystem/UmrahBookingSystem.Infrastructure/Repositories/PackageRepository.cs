@@ -23,7 +23,8 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                     ReturnAt = p.ReturnAt,
                     MaxPassenger = p.MaxPassenger,
                     AvailableSpots = p.AvailableSpots,
-                    LowestPrice = p.PackageRooms.Min(r => (decimal?)r.PricePerPerson)
+                    LowestPrice = p.PackageRooms.Min(r => (decimal?)r.PricePerPerson),
+                    HotelNights = p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights)
                 })
                 .ToListAsync(cancellationToken);
         }
