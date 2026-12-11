@@ -37,8 +37,17 @@ else
             @foreach (var package in Model)
             {
                 <tr class="align-middle">
-                    <td>@package.PackageName</td>
-                    @* Each time in its own zone, as on the ticket (UBS-106). *@
+                    <td>
+                        @package.PackageName
+                        @if (package.NightsMismatch)
+                        {
+                            <span class="badge text-bg-danger ms-1"
+                                  title="Hotel nights: @package.HotelNights, trip nights: @package.TripNights. A hotel may have been deleted.">
+                                <i class="bi bi-exclamation-triangle"></i> Nights don't match
+                            </span>
+                        }
+                    </td>
+                    @* Each time in its own zone. *@
                     <td>@package.DepartureAt.ToString("dd-MM-yyyy HH:mm")</td>
                     <td>@package.ReturnAt.ToString("dd-MM-yyyy HH:mm") <span class="text-muted small">(Saudi time)</span></td>
                     <td class="text-end">@package.MaxPassenger</td>

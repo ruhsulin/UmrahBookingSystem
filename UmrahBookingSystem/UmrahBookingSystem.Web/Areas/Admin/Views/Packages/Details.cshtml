@@ -2,13 +2,21 @@
 
 @{
     ViewData["Title"] = Model.PackageName;
-    var totalNights = Model.Hotels.Sum(h => h.Nights);
 }
 
 <div class="d-flex justify-content-end gap-2 mb-3">
     <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to list</a>
     <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-pencil"></i> Edit</a>
 </div>
+
+@if (Model.NightsMismatch)
+{
+    <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle"></i>
+        The hotel nights add up to @Model.HotelNights, but the trip has @Model.TripNights nights.
+        A hotel in this package may have been deleted. Open Edit and check the hotels.
+    </div>
+}
 
 <div class="row">
     <div class="col-lg-4 mb-3">
@@ -49,7 +57,7 @@
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title">Hotels (@totalNights nights)</h3></div>
+            <div class="card-header"><h3 class="card-title">Hotels (@Model.HotelNights nights)</h3></div>
             <div class="card-body p-0">
                 <table class="table mb-0">
                     <thead>

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/docs/">
+    <File Path="docs/demo-data.md" />
     <File Path="docs/naming-conventions.md" />
     <File Path="docs/schema-validation.md" />
     <File Path="docs/time-zone-rules.md" />
