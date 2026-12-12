@@ -9,6 +9,9 @@ namespace UmrahBookingSystem.Application.Interfaces.Repositories
         // Select projection: only what the list shows; LowestPrice is MIN() in SQL.
         Task<List<PackageDto>> GetListAsync(CancellationToken cancellationToken = default);
 
+        // Public list: upcoming, priced, nights match. "now" comes from the service (business clock).
+        Task<List<ClientPackageCardDto>> GetClientListAsync(DateTimeOffset now, CancellationToken cancellationToken = default);
+
         // Tracked, with all four bridge tables, for edit and delete.
         Task<Package?> GetForEditAsync(int id, CancellationToken cancellationToken = default);
 

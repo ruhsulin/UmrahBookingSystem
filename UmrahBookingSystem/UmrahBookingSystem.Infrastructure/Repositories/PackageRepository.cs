@@ -32,6 +32,30 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<List<ClientPackageCardDto>> GetClientListAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+        {
+            return await _dbSet
+                .Where(p => p.DepartureAt > now)          // until the plane departs
+                .Where(p => p.PackageRooms.Any())         // no price, can't be sold
+                                                          // hide broken packages. Same count as GetListAsync and ValidateAsync.
+                .Where(p => p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights)
+                         == EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date))
+                .OrderBy(p => p.DepartureAt)
+                .Select(p => new ClientPackageCardDto
+                {
+                    Id = p.Id,
+                    PackageName = p.PackageName,
+                    CoverImageUrl = p.CoverImageUrl,
+                    DepartureAt = p.DepartureAt,
+                    ReturnAt = p.ReturnAt,
+                    LowestPrice = p.PackageRooms.Min(r => r.PricePerPerson),
+                    AvailableSpots = p.AvailableSpots,
+                    HotelNights = p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights),
+                    TripNights = EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date)
+                })
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<Package?> GetForEditAsync(int id, CancellationToken cancellationToken = default)
         {
             return await _dbSet
