@@ -35,8 +35,6 @@ namespace UmrahBookingSystem.Application.Services
         public async Task<Result<List<PackageDto>>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             var packages = await _packageRepository.GetListAsync(cancellationToken);
-            foreach (var package in packages)
-                package.TripNights = CalculateTripNights(package.DepartureAt, package.ReturnAt);
             return Result<List<PackageDto>>.Success(packages);
         }
 
