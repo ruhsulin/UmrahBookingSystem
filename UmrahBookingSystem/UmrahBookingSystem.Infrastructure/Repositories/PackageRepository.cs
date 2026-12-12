@@ -25,7 +25,8 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                     AvailableSpots = p.AvailableSpots,
                     LowestPrice = p.PackageRooms.Min(r => (decimal?)r.PricePerPerson),
                     HotelNights = p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights),
-                    // Trip nights by calendar date, each flight in its own zone. CONVERT(date) keeps the local date.
+                    // Count nights by calendar date, using each flight's own local date: CONVERT(date).
+                    // ValidateAsync in PackageService does the same count in C#. If this one changes, should change the other one as well.
                     TripNights = EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date)
                 })
                 .ToListAsync(cancellationToken);
