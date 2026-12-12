@@ -24,7 +24,34 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                     MaxPassenger = p.MaxPassenger,
                     AvailableSpots = p.AvailableSpots,
                     LowestPrice = p.PackageRooms.Min(r => (decimal?)r.PricePerPerson),
-                    HotelNights = p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights)
+                    HotelNights = p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights),
+                    // Count nights by calendar date, using each flight's own local date: CONVERT(date).
+                    // ValidateAsync in PackageService does the same count in C#. If this one changes, should change the other one as well.
+                    TripNights = EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date)
+                })
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<ClientPackageCardDto>> GetClientListAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+        {
+            return await _dbSet
+                .Where(p => p.DepartureAt > now)          // until the plane departs
+                .Where(p => p.PackageRooms.Any())         // no price, can't be sold
+                                                          // hide broken packages. Same count as GetListAsync and ValidateAsync.
+                .Where(p => p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights)
+                         == EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date))
+                .OrderBy(p => p.DepartureAt)
+                .Select(p => new ClientPackageCardDto
+                {
+                    Id = p.Id,
+                    PackageName = p.PackageName,
+                    CoverImageUrl = p.CoverImageUrl,
+                    DepartureAt = p.DepartureAt,
+                    ReturnAt = p.ReturnAt,
+                    LowestPrice = p.PackageRooms.Min(r => r.PricePerPerson),
+                    AvailableSpots = p.AvailableSpots,
+                    HotelNights = p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights),
+                    TripNights = EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date)
                 })
                 .ToListAsync(cancellationToken);
         }
@@ -62,6 +89,8 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                     AvailableSpots = p.AvailableSpots,
                     BaggageAllowance = p.BaggageAllowance,
                     InfantPrice = p.InfantPrice,
+                    // Same count as GetListAsync and ValidateAsync. If you change one, change the others.
+                    TripNights = EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date),
                     Hotels = p.PackageHotels
                         .OrderBy(h => h.StayOrder)
                         .Select(h => new PackageDetailsHotelDto
@@ -99,8 +128,7 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                 .AnyAsync(b => b.PackageId == packageId, cancellationToken);
         }
 
-        public async Task<bool> AllExistAsync<TEntity>(IReadOnlyCollection<int> ids,
-            CancellationToken cancellationToken = default)
+        public async Task<bool> AllExistAsync<TEntity>(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
             where TEntity : class, IEntity<int>
         {
             if (ids.Count == 0)

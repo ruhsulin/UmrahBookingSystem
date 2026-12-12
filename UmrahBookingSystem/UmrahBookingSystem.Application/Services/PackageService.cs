@@ -35,9 +35,14 @@ namespace UmrahBookingSystem.Application.Services
         public async Task<Result<List<PackageDto>>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             var packages = await _packageRepository.GetListAsync(cancellationToken);
-            foreach (var package in packages)
-                package.TripNights = CalculateTripNights(package.DepartureAt, package.ReturnAt);
             return Result<List<PackageDto>>.Success(packages);
+        }
+
+        public async Task<Result<List<ClientPackageCardDto>>> GetClientListAsync(CancellationToken cancellationToken = default)
+        {
+            // Business clock "now" for the agency, never the server's own zone.
+            var packages = await _packageRepository.GetClientListAsync(_businessClock.Now, cancellationToken);
+            return Result<List<ClientPackageCardDto>>.Success(packages);
         }
 
         public async Task<Result<UpdatePackageDto>> GetForEditAsync(int id, CancellationToken cancellationToken = default)
@@ -97,7 +102,6 @@ namespace UmrahBookingSystem.Application.Services
             details.Rooms = details.Rooms.OrderBy(r => r.RoomType).ToList();
 
             details.HotelNights = details.Hotels.Sum(h => h.Nights);
-            details.TripNights = CalculateTripNights(details.DepartureAt, details.ReturnAt);
             return Result<PackageDetailsDto>.Success(details);
         }
 
@@ -380,6 +384,7 @@ namespace UmrahBookingSystem.Application.Services
                 if (returnAt <= departureAt)
                     errors.Add(PackageErrors.ReturnBeforeDeparture);
                 else
+                    // Same count as the SQL in PackageRepository (GetListAsync, GetDetailsAsync). If you change one, change the others.
                     tripNights = (input.ReturnLocal.Value.Date - input.DepartureLocal.Value.Date).Days;
             }
 
@@ -453,9 +458,5 @@ namespace UmrahBookingSystem.Application.Services
             else if (value.Trim().Length > max)
                 errors.Add(PackageErrors.TooLong(field, max));
         }
-
-        // Trip nights by calendar date, each time in its own zone.
-        private static int CalculateTripNights(DateTimeOffset departureAt, DateTimeOffset returnAt)
-            => (returnAt.DateTime.Date - departureAt.DateTime.Date).Days;
     }
 }

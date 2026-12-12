@@ -8,6 +8,9 @@ namespace UmrahBookingSystem.Application.Interfaces.Services
         // The admin package list (only the columns the list shows).
         Task<Result<List<PackageDto>>> GetAllAsync(CancellationToken cancellationToken = default);
 
+        // The public package list: what a visitor may see right now.
+        Task<Result<List<ClientPackageCardDto>>> GetClientListAsync(CancellationToken cancellationToken = default);
+
         // Everything the details page shows; hotel check-in and check-out dates are calculated, not stored.
         Task<Result<PackageDetailsDto>> GetDetailsAsync(int id, CancellationToken cancellationToken = default);
 
