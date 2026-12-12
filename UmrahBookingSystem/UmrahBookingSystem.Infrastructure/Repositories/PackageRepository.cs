@@ -65,6 +65,8 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                     AvailableSpots = p.AvailableSpots,
                     BaggageAllowance = p.BaggageAllowance,
                     InfantPrice = p.InfantPrice,
+                    // Same count as GetListAsync and ValidateAsync. If you change one, change the others.
+                    TripNights = EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date),
                     Hotels = p.PackageHotels
                         .OrderBy(h => h.StayOrder)
                         .Select(h => new PackageDetailsHotelDto

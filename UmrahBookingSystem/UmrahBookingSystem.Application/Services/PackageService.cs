@@ -95,7 +95,6 @@ namespace UmrahBookingSystem.Application.Services
             details.Rooms = details.Rooms.OrderBy(r => r.RoomType).ToList();
 
             details.HotelNights = details.Hotels.Sum(h => h.Nights);
-            details.TripNights = CalculateTripNights(details.DepartureAt, details.ReturnAt);
             return Result<PackageDetailsDto>.Success(details);
         }
 
@@ -378,6 +377,7 @@ namespace UmrahBookingSystem.Application.Services
                 if (returnAt <= departureAt)
                     errors.Add(PackageErrors.ReturnBeforeDeparture);
                 else
+                    // Same count as the SQL in PackageRepository (GetListAsync, GetDetailsAsync). If you change one, change the others.
                     tripNights = (input.ReturnLocal.Value.Date - input.DepartureLocal.Value.Date).Days;
             }
 
@@ -451,9 +451,5 @@ namespace UmrahBookingSystem.Application.Services
             else if (value.Trim().Length > max)
                 errors.Add(PackageErrors.TooLong(field, max));
         }
-
-        // Trip nights by calendar date, each time in its own zone.
-        private static int CalculateTripNights(DateTimeOffset departureAt, DateTimeOffset returnAt)
-            => (returnAt.DateTime.Date - departureAt.DateTime.Date).Days;
     }
 }
