@@ -38,6 +38,13 @@ namespace UmrahBookingSystem.Application.Services
             return Result<List<PackageDto>>.Success(packages);
         }
 
+        public async Task<Result<List<ClientPackageCardDto>>> GetClientListAsync(CancellationToken cancellationToken = default)
+        {
+            // Business clock "now" for the agency, never the server's own zone.
+            var packages = await _packageRepository.GetClientListAsync(_businessClock.Now, cancellationToken);
+            return Result<List<ClientPackageCardDto>>.Success(packages);
+        }
+
         public async Task<Result<UpdatePackageDto>> GetForEditAsync(int id, CancellationToken cancellationToken = default)
         {
             var package = await _packageRepository.GetForEditAsync(id, cancellationToken);

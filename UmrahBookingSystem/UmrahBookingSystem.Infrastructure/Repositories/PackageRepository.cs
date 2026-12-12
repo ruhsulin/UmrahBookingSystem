@@ -128,8 +128,7 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                 .AnyAsync(b => b.PackageId == packageId, cancellationToken);
         }
 
-        public async Task<bool> AllExistAsync<TEntity>(IReadOnlyCollection<int> ids,
-            CancellationToken cancellationToken = default)
+        public async Task<bool> AllExistAsync<TEntity>(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
             where TEntity : class, IEntity<int>
         {
             if (ids.Count == 0)
