@@ -21,6 +21,8 @@
         public int HotelNights { get; set; }
         public int TripNights { get; set; }
         public bool NightsMismatch => HotelNights != TripNights;
+        public bool IsDeparted { get; set; }
+        public bool IsSoldOut => AvailableSpots <= 0;
 
         public List<PackageDetailsHotelDto> Hotels { get; set; } = new();
         public List<PackageRoomDto> Rooms { get; set; } = new();

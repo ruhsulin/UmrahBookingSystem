@@ -105,6 +105,22 @@ namespace UmrahBookingSystem.Application.Services
             return Result<PackageDetailsDto>.Success(details);
         }
 
+        public async Task<Result<PackageDetailsDto>> GetClientDetailsAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var result = await GetDetailsAsync(id, cancellationToken);
+            if (result.IsFailure)
+                return result;
+
+            var details = result.Value!;
+
+            if (details.NightsMismatch || details.Rooms.Count == 0)
+                return Result<PackageDetailsDto>.Failure(PackageErrors.NotFound);
+
+            details.IsDeparted = details.DepartureAt <= _businessClock.Now;
+
+            return Result<PackageDetailsDto>.Success(details);
+        }
+
         public async Task<Result<int>> UpdateAsync(UpdatePackageDto dto, CancellationToken cancellationToken = default)
         {
             var errors = await ValidateAsync(dto, cancellationToken);
