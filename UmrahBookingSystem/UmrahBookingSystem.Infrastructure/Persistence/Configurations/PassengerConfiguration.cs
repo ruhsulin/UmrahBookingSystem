@@ -11,8 +11,9 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
         {
             base.Configure(builder);
 
-            builder.ToTable("Passengers");
-
+            builder.ToTable("Passengers", t =>
+                t.HasCheckConstraint("CK_Passengers_Gender", "[Gender] IN (N'Male', N'Female')"));
+           
             builder.HasKey(p => p.Id);
 
             builder.Property(p => p.FirstName)
@@ -22,23 +23,31 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
             builder.Property(p => p.LastName)
                 .IsRequired()
                 .HasMaxLength(50);
-
             builder.Property(p => p.DateOfBirth)
                 .IsRequired();
 
-            builder.Property(p => p.PassportNumber)
+            builder.Property(p => p.Gender)
+                .HasConversion<string>()
                 .IsRequired()
+                .HasMaxLength(10);
+
+            builder.Property(p => p.PassportNumber)
+                .IsRequired(false)
                 .HasMaxLength(50);
 
             builder.Property(p => p.PassportExpiryDate)
-                .IsRequired();
+                .IsRequired(false);
 
-            builder.Property(p => p.PassportImageUrl)
-                .IsRequired()
+            builder.Property(p => p.PassportCountryCode)
+                .IsRequired(false)
+                .HasMaxLength(3);
+
+            builder.Property(p => p.PassportDocumentKey)
+                .IsRequired(false)
                 .HasMaxLength(500);
 
-            builder.Property(p => p.PersonalPhotoUrl)
-                .IsRequired()
+            builder.Property(p => p.PhotoDocumentKey)
+                .IsRequired(false)
                 .HasMaxLength(500);
 
             builder.Property(p => p.VerificationStatus)
@@ -61,7 +70,7 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
 
             builder.HasIndex(p => new { p.BookingId, p.PassportNumber })
                 .IsUnique()
-                .HasFilter("[IsDeleted] = 0")
+                .HasFilter("[IsDeleted] = 0 AND [PassportNumber] IS NOT NULL")
                 .HasDatabaseName("IX_Passengers_BookingId_PassportNumber");
         }
     }

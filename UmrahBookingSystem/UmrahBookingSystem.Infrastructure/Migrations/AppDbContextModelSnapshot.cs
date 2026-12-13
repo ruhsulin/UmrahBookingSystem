@@ -17,7 +17,7 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1128,6 +1128,11 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<int?>("GuardianId")
                         .HasColumnType("int");
 
@@ -1141,21 +1146,22 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<DateTime>("PassportExpiryDate")
-                        .HasColumnType("datetime2");
+                    b.Property<string>("PassportCountryCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
-                    b.Property<string>("PassportImageUrl")
-                        .IsRequired()
+                    b.Property<string>("PassportDocumentKey")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<DateTime?>("PassportExpiryDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("PassportNumber")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("PersonalPhotoUrl")
-                        .IsRequired()
+                    b.Property<string>("PhotoDocumentKey")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
@@ -1188,9 +1194,12 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                     b.HasIndex("BookingId", "PassportNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_Passengers_BookingId_PassportNumber")
-                        .HasFilter("[IsDeleted] = 0");
+                        .HasFilter("[IsDeleted] = 0 AND [PassportNumber] IS NOT NULL");
 
-                    b.ToTable("Passengers", (string)null);
+                    b.ToTable("Passengers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Passengers_Gender", "[Gender] IN (N'Male', N'Female')");
+                        });
                 });
 
             modelBuilder.Entity("UmrahBookingSystem.Domain.Entities.Payment", b =>

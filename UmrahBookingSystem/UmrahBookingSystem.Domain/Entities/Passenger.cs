@@ -9,10 +9,12 @@ namespace UmrahBookingSystem.Domain.Entities
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
         public DateTime DateOfBirth { get; set; }
-        public string PassportNumber { get; set; } = null!;
-        public DateTime PassportExpiryDate { get; set; }
-        public string PassportImageUrl { get; set; } = null!;
-        public string PersonalPhotoUrl { get; set; } = null!;
+        public Gender Gender { get; set; }
+        public string? PassportNumber { get; set; }
+        public DateTime? PassportExpiryDate { get; set; }
+        public string? PassportCountryCode { get; set; }
+        public string? PassportDocumentKey { get; set; }
+        public string? PhotoDocumentKey { get; set; }
         public VerificationStatus VerificationStatus { get; set; }
         public string? VerificationNote { get; set; }
         public int? GuardianId { get; set; }
