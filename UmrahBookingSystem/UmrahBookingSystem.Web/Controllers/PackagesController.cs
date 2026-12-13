@@ -27,5 +27,14 @@ namespace UmrahBookingSystem.Web.Controllers
 
             return View(result.Value);
         }
+
+        public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+        {
+            var result = await _packageService.GetClientDetailsAsync(id, cancellationToken);
+            if (result.IsFailure)
+                return NotFound(); // unknown, soft-deleted, or hidden from clients (nights mismatch, no price)
+
+            return View(result.Value);
+        }
     }
 }
