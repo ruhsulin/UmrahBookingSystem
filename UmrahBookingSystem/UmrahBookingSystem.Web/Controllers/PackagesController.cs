@@ -32,7 +32,7 @@ namespace UmrahBookingSystem.Web.Controllers
         {
             var result = await _packageService.GetClientDetailsAsync(id, cancellationToken);
             if (result.IsFailure)
-                return NotFound(); // unknown, soft-deleted, or hidden from clients (nights mismatch, no price)
+                return NotFound(); 
 
             return View(result.Value);
         }
