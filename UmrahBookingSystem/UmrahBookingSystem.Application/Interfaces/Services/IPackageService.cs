@@ -14,6 +14,9 @@ namespace UmrahBookingSystem.Application.Interfaces.Services
         // Everything the details page shows; hotel check-in and check-out dates are calculated, not stored.
         Task<Result<PackageDetailsDto>> GetDetailsAsync(int id, CancellationToken cancellationToken = default);
 
+        // The public details page: same visibility rules as the client list, but a departed package still opens.
+        Task<Result<PackageDetailsDto>> GetClientDetailsAsync(int id, CancellationToken cancellationToken = default);
+
         // Creates the package with all its bridge rows in one save, or nothing at all.
         Task<Result<int>> CreateAsync(CreatePackageDto dto, CancellationToken cancellationToken = default);
 
