@@ -11,8 +11,9 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
         {
             base.Configure(builder);
 
-            builder.ToTable("Passengers");
-
+            builder.ToTable("Passengers", t =>
+                t.HasCheckConstraint("CK_Passengers_Gender", "[Gender] IN (N'Male', N'Female')"));
+           
             builder.HasKey(p => p.Id);
 
             builder.Property(p => p.FirstName)

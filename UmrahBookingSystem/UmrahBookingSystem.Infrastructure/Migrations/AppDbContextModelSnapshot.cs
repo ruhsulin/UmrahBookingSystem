@@ -1196,7 +1196,10 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .HasDatabaseName("IX_Passengers_BookingId_PassportNumber")
                         .HasFilter("[IsDeleted] = 0 AND [PassportNumber] IS NOT NULL");
 
-                    b.ToTable("Passengers", (string)null);
+                    b.ToTable("Passengers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Passengers_Gender", "[Gender] IN (N'Male', N'Female')");
+                        });
                 });
 
             modelBuilder.Entity("UmrahBookingSystem.Domain.Entities.Payment", b =>
