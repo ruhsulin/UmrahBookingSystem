@@ -15,10 +15,7 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
 
             builder.HasKey(b => b.Id);
 
-            builder.Property(b => b.BookingDate)
-                .IsRequired();
-
-            builder.Property(b => b.NumPassengers)
+            builder.Property(b => b.SeatCount)
                 .IsRequired();
 
             builder.Property(b => b.TotalPrice)
