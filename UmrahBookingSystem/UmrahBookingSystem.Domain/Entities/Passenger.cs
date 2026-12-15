@@ -19,9 +19,12 @@ namespace UmrahBookingSystem.Domain.Entities
         public string? VerificationNote { get; set; }
         public int? GuardianId { get; set; }
         public int BookingId { get; set; }
+        public int BookingRoomId { get; set; }          // the room this traveller sleeps in; an infant uses the guardian's room
+
 
         public Passenger? Guardian { get; set; } 
         public Booking Booking { get; set; } = null!;
+        public BookingRoom BookingRoom { get; set; } = null!;
 
         public ICollection<Passenger> Dependents { get; set; } = new List<Passenger>();
 

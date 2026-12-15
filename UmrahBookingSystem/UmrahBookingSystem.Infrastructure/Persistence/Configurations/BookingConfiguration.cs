@@ -11,19 +11,31 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
         {
             base.Configure(builder);
 
-            builder.ToTable("Bookings");
+            builder.ToTable("Bookings", t =>
+                    t.HasCheckConstraint("CK_Bookings_SeatCount", "[SeatCount] > 0"));
 
             builder.HasKey(b => b.Id);
 
-            builder.Property(b => b.BookingDate)
-                .IsRequired();
-
-            builder.Property(b => b.NumPassengers)
+            builder.Property(b => b.SeatCount)
                 .IsRequired();
 
             builder.Property(b => b.TotalPrice)
                 .IsRequired()
                 .HasPrecision(18, 2);
+
+            builder.Property(b => b.Reference)
+                .IsRequired()
+                .HasMaxLength(9);                    // "TP-" + 6 characters
+
+            builder.Property(b => b.InfantPrice)
+                .IsRequired(false)
+                .HasPrecision(18, 2);
+
+            builder.Property(b => b.IdempotencyKey)
+                .IsRequired();
+
+            builder.Property(b => b.HoldExpiresAt)
+                .IsRequired(false);
 
             builder.Property(b => b.Status)
                 .HasConversion<string>()
@@ -44,10 +56,18 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasIndex(b => b.UserId)
-         .      HasDatabaseName("IX_Bookings_UserId");
+                .HasDatabaseName("IX_Bookings_UserId");
 
             builder.HasIndex(b => b.PackageId)
                .HasDatabaseName("IX_Bookings_PackageId");
+
+            builder.HasIndex(b => b.Reference)
+               .IsUnique()
+               .HasDatabaseName("IX_Bookings_Reference");
+
+            builder.HasIndex(b => b.IdempotencyKey)
+               .IsUnique()
+               .HasDatabaseName("IX_Bookings_IdempotencyKey");
         }
     }
 }

@@ -17,9 +17,6 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
             builder.Property(br => br.BookingId)
                 .IsRequired();
 
-            builder.Property(br => br.Quantity)
-                .IsRequired();
-
             builder.HasOne(br => br.Booking)
                 .WithMany(b => b.BookingRooms)
                 .HasForeignKey(br => br.BookingId)
@@ -31,6 +28,11 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
             builder.Property(br => br.PricePerPerson)
                      .IsRequired()
                      .HasPrecision(18, 2);
+
+            builder.Property(br => br.RoomType)
+                     .HasConversion<string>()
+                     .IsRequired()
+                     .HasMaxLength(20);
 
             builder.HasOne(br => br.PackageRoom)
                      .WithMany(pr => pr.BookingRooms)

@@ -7,11 +7,15 @@ namespace UmrahBookingSystem.Domain.Entities
     public class Booking : BaseEntity
     {
         public int Id { get; set; }
-        public DateTime BookingDate { get; set; }
-        public int NumPassengers { get; set; }
-        public decimal TotalPrice {  get; set; }
+        public string Reference { get; set; } = null!;
+        public int SeatCount { get; set; } // seats taken from the package; infants take none
+        public decimal TotalPrice { get; set; }
+        public decimal? InfantPrice { get; set; }
+        public Guid IdempotencyKey { get; set; } // same form sent twice = one booking
+        public DateTimeOffset? HoldExpiresAt { get; set; }
         public string UserId { get; set; } = null!;
-        public int PackageId { get; set; } 
+        public int PackageId { get; set; }
+
         public  BookingStatus Status { get; set; }
         public DateTime TermsAcceptedAt { get; set; }
 

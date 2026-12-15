@@ -278,9 +278,6 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("BookingDate")
-                        .HasColumnType("datetime2");
-
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -296,15 +293,30 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                     b.Property<string>("DeletedBy")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<DateTimeOffset?>("HoldExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("InfantPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<int>("NumPassengers")
+                    b.Property<int>("PackageId")
                         .HasColumnType("int");
 
-                    b.Property<int>("PackageId")
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<int>("SeatCount")
                         .HasColumnType("int");
 
                     b.Property<string>("Status")
@@ -336,15 +348,26 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.HasIndex("DeletedBy");
 
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Bookings_IdempotencyKey");
+
                     b.HasIndex("PackageId")
                         .HasDatabaseName("IX_Bookings_PackageId");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Bookings_Reference");
 
                     b.HasIndex("UpdatedBy");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("IX_Bookings_UserId");
 
-                    b.ToTable("Bookings", (string)null);
+                    b.ToTable("Bookings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Bookings_SeatCount", "[SeatCount] > 0");
+                        });
                 });
 
             modelBuilder.Entity("UmrahBookingSystem.Domain.Entities.BookingRoom", b =>
@@ -385,8 +408,10 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
+                    b.Property<string>("RoomType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1105,6 +1130,9 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
+                    b.Property<int>("BookingRoomId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -1182,6 +1210,8 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .HasDefaultValue("Pending");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BookingRoomId");
 
                     b.HasIndex("CreatedBy");
 
@@ -2001,6 +2031,12 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("UmrahBookingSystem.Domain.Entities.BookingRoom", "BookingRoom")
+                        .WithMany("Passengers")
+                        .HasForeignKey("BookingRoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("UmrahBookingSystem.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("CreatedBy")
@@ -2023,6 +2059,8 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Booking");
+
+                    b.Navigation("BookingRoom");
 
                     b.Navigation("Guardian");
                 });
@@ -2148,6 +2186,11 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                     b.Navigation("Passengers");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("UmrahBookingSystem.Domain.Entities.BookingRoom", b =>
+                {
+                    b.Navigation("Passengers");
                 });
 
             modelBuilder.Entity("UmrahBookingSystem.Domain.Entities.City", b =>

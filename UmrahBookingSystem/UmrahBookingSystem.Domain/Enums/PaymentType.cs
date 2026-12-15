@@ -4,6 +4,7 @@
     {
         Deposit,
         RemainingBalance,
-        FullPayment
+        FullPayment,
+        Refund
     }
 }
