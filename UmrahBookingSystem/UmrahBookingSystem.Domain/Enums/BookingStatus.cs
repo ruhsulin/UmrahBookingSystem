@@ -4,8 +4,8 @@
     {
         Pending,
         Confirmed,
-        Cancelled,
         PaymentOverdue,
-        Refunded
+        Cancelled,
+        Completed
     }
 }
