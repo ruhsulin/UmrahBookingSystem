@@ -63,6 +63,11 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
                 .HasForeignKey(p => p.BookingId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.HasOne(p => p.BookingRoom)
+                .WithMany(br => br.Passengers)
+                .HasForeignKey(p => p.BookingRoomId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.HasOne(p => p.Guardian)
                 .WithMany(p => p.Dependents)
                 .HasForeignKey(p => p.GuardianId)

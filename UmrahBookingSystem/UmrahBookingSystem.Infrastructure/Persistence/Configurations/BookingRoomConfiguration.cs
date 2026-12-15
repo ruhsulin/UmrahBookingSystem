@@ -29,6 +29,11 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
                      .IsRequired()
                      .HasPrecision(18, 2);
 
+            builder.Property(br => br.RoomType)
+                     .HasConversion<string>()
+                     .IsRequired()
+                     .HasMaxLength(20);
+
             builder.HasOne(br => br.PackageRoom)
                      .WithMany(pr => pr.BookingRooms)
                      .HasForeignKey(br => br.PackageRoomId)
