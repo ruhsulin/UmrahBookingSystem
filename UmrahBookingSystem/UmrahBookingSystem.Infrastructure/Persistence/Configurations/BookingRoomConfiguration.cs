@@ -17,9 +17,6 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
             builder.Property(br => br.BookingId)
                 .IsRequired();
 
-            builder.Property(br => br.Quantity)
-                .IsRequired();
-
             builder.HasOne(br => br.Booking)
                 .WithMany(b => b.BookingRooms)
                 .HasForeignKey(br => br.BookingId)
