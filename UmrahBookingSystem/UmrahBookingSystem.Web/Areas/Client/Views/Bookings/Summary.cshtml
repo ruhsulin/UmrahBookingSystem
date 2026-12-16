@@ -1,0 +1,41 @@
+﻿@model UmrahBookingSystem.Application.DTOs.Bookings.BookingQuoteDto
+@{
+    ViewData["Title"] = "Booking summary";
+}
+
+<h1 class="mb-3">Summary: @Model.PackageName</h1>
+<p>Departure: @Model.DepartureAt.ToString("dd-MM-yyyy HH:mm") (Albania time)</p>
+
+<table class="table">
+    <thead><tr><th>Room</th><th>Travellers</th><th>Infants</th><th>Price per person</th><th>Subtotal</th></tr></thead>
+    <tbody>
+        @foreach (var room in Model.Rooms)
+        {
+            <tr>
+                <td>@room.RoomType</td>
+                <td>@room.TravellerCount</td>
+                <td>@room.InfantCount</td>
+                <td>€@room.PricePerPerson.ToString("N2")</td>
+                <td>€@((room.PricePerPerson * room.TravellerCount).ToString("N2"))</td>
+            </tr>
+        }
+        @if (Model.InfantCount > 0)
+        {
+            <tr>
+                <td colspan="4">Infants (@Model.InfantCount × €@Model.InfantPrice.ToString("N2"))</td>
+                <td>€@((Model.InfantCount * Model.InfantPrice).ToString("N2"))</td>
+            </tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr><th colspan="4">Total</th><th>€@Model.TotalPrice.ToString("N2")</th></tr>
+        <tr>
+            <th colspan="4">@(Model.IsFullPayment ? "To pay now (departure within 30 days)" : "Deposit to pay now")</th>
+            <th>€@Model.AmountDueNow.ToString("N2")</th>
+        </tr>
+    </tfoot>
+</table>
+
+<p>Seats: @Model.SeatCount</p>
+<button class="btn btn-success" disabled>Continue to payment</button>
+<a asp-action="Create" asp-route-packageId="@Model.PackageId" class="btn btn-outline-secondary">Change booking</a>

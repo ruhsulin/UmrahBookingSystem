@@ -83,6 +83,12 @@ else if (Model.IsSoldOut)
                     {
                         <span class="text-success">@Model.AvailableSpots of @Model.MaxPassenger seats left</span>
                     }
+
+                    @if (!Model.IsDeparted && !Model.IsSoldOut)
+                    {
+                        <a asp-area="Client" asp-controller="Bookings" asp-action="Create" asp-route-packageId="@Model.Id"
+                           class="btn btn d-block mt-2 mb-3">Book this package</a>
+                    }
                 </p>
             </div>
 

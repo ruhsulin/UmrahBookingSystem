@@ -1,0 +1,90 @@
+﻿@using UmrahBookingSystem.Domain.Enums
+@model UmrahBookingSystem.Web.Areas.Client.ViewModels.Bookings.BookingFormViewModel
+@{
+    ViewData["Title"] = "Book " + Model.PackageName;
+}
+
+<h1 class="mb-3">Book: @Model.PackageName</h1>
+<p class="text-muted">
+    Up to 3 rooms. Add one row per traveller.
+    A child under 2 on the return date is an infant: no bed, and stays in the room of a traveller aged 18 or older.
+</p>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="PackageId" />
+
+    @for (int r = 0; r < Model.Rooms.Count; r++)
+    {
+        var room = Model.Rooms[r];
+        bool roomUsed = room.RoomType.HasValue || room.Travellers.Any(x =>
+            !string.IsNullOrWhiteSpace(x.FirstName) || !string.IsNullOrWhiteSpace(x.LastName)
+            || x.DateOfBirth.HasValue || x.Gender.HasValue);
+
+        <div class="card mb-3 booking-room @(r > 0 && !roomUsed ? "d-none" : "")">
+            <div class="card-header">
+                Room @(r + 1)
+                <select asp-for="Rooms[r].RoomType" asp-items="Model.RoomTypeOptions" class="form-select d-inline-block w-auto ms-2">
+                    <option value="">— choose room type —</option>
+                </select>
+            </div>
+            <div class="card-body">
+                @for (int t = 0; t < room.Travellers.Count; t++)
+                {
+                    var tr = room.Travellers[t];
+                    bool rowUsed = !string.IsNullOrWhiteSpace(tr.FirstName) || !string.IsNullOrWhiteSpace(tr.LastName)
+                                   || tr.DateOfBirth.HasValue || tr.Gender.HasValue;
+
+                    <div class="row g-2 mb-2 traveller-row @(t > 0 && !rowUsed ? "d-none" : "")">
+                        <div class="col-md-3"><input asp-for="Rooms[r].Travellers[t].FirstName" class="form-control" placeholder="First name" /></div>
+                        <div class="col-md-3"><input asp-for="Rooms[r].Travellers[t].LastName" class="form-control" placeholder="Last name" /></div>
+                        <div class="col-md-3"><input asp-for="Rooms[r].Travellers[t].DateOfBirth" type="date" class="form-control" /></div>
+                        <div class="col-md-3">
+                            <select asp-for="Rooms[r].Travellers[t].Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select">
+                                <option value="">Gender</option>
+                            </select>
+                        </div>
+                    </div>
+                }
+                <button type="button" class="btn btn-sm btn-outline-primary js-add-traveller">+ Add traveller</button>
+            </div>
+        </div>
+    }
+
+    <button type="button" id="add-room" class="btn btn-outline-primary mb-3">+ Add room</button>
+
+    <div class="form-check mb-3">
+        <input asp-for="TermsAccepted" class="form-check-input" />
+        <label asp-for="TermsAccepted" class="form-check-label">
+            I accept the cancellation terms: free 30 days or more before departure, 30% fee 14–29 days,
+            70% fee 7–13 days, 100% less than 7 days.
+        </label>
+    </div>
+
+    <button type="submit" class="btn btn-primary">See price</button>
+</form>
+
+@section Scripts {
+    <script>
+        // Shows hidden rows and rooms that already exist in the form; nothing is created or renumbered.
+        function hideIfDone(button, scope, selector) {
+            if (!scope.querySelector(selector)) button.classList.add('d-none');
+        }
+
+        document.querySelectorAll('.js-add-traveller').forEach(button => {
+            const room = button.closest('.booking-room');
+            hideIfDone(button, room, '.traveller-row.d-none');
+            button.addEventListener('click', () => {
+                room.querySelector('.traveller-row.d-none')?.classList.remove('d-none');
+                hideIfDone(button, room, '.traveller-row.d-none');
+            });
+        });
+
+        const addRoom = document.getElementById('add-room');
+        hideIfDone(addRoom, document, '.booking-room.d-none');
+        addRoom.addEventListener('click', () => {
+            document.querySelector('.booking-room.d-none')?.classList.remove('d-none');
+            hideIfDone(addRoom, document, '.booking-room.d-none');
+        });
+    </script>
+}
