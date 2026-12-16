@@ -1,8 +1,145 @@
-﻿using UmrahBookingSystem.Application.Interfaces.Services;
+﻿using UmrahBookingSystem.Application.Common.Errors;
+using UmrahBookingSystem.Application.Common.Pricing;
+using UmrahBookingSystem.Application.Common.Results;
+using UmrahBookingSystem.Application.DTOs.Bookings;
+using UmrahBookingSystem.Application.Interfaces.Services;
 
 namespace UmrahBookingSystem.Application.Services
 {
     public class BookingService : IBookingService
     {
+        private const int MaxRoomsOnline = 3;       // bigger groups book through the office
+        private const int OnlineCutoffDays = 7;     // slowest visa (Kosovan passport) takes about a week
+        private const int FullPaymentDays = 30;     // balance deadline has already passed
+        private const int InfantAgeLimit = 2;       // infant = under 2 on the return date
+        private const int GuardianMinAge = 18;      // guardian 18+ on the departure date
+        private static readonly DateOnly EarliestDateOfBirth = new(1900, 1, 1);
+
+        private readonly IPackageService _packageService;
+        private readonly IBusinessClock _businessClock;
+
+        public BookingService(IPackageService packageService, IBusinessClock businessClock)
+        {
+            _packageService = packageService;
+            _businessClock = businessClock;
+        }
+
+        public async Task<Result<BookingQuoteDto>> QuoteAsync(QuoteBookingDto dto, CancellationToken cancellationToken = default)
+        {
+            var packageResult = await _packageService.GetClientDetailsAsync(dto.PackageId, cancellationToken);
+            if (packageResult.IsFailure)
+                return Result<BookingQuoteDto>.Failure(BookingErrors.PackageNotFound);
+            var package = packageResult.Value!;
+
+            if (_businessClock.Now >= package.DepartureAt.AddDays(-OnlineCutoffDays))
+                return Result<BookingQuoteDto>.Failure(BookingErrors.BookingClosed);
+
+            var errors = new List<Error>();
+            if (!dto.TermsAccepted) errors.Add(BookingErrors.TermsNotAccepted);
+            if (dto.Rooms.Count == 0) errors.Add(BookingErrors.RoomRequired);
+            if (dto.Rooms.Count > MaxRoomsOnline) errors.Add(BookingErrors.TooManyRooms);
+
+            var departureDate = DateOnly.FromDateTime(package.DepartureAt.DateTime);
+            var returnDate = DateOnly.FromDateTime(package.ReturnAt.DateTime);
+            var infantPrice = package.InfantPrice ?? 0m;
+            var quoteRooms = new List<BookingQuoteRoomDto>();
+            decimal deposit = 0m;
+
+            foreach (var room in dto.Rooms)
+            {
+                // The price comes from the package.
+                var offered = package.Rooms.FirstOrDefault(r =>
+                    r.RoomType == room.RoomType && r.PricePerPerson.HasValue);
+                if (offered is null) { errors.Add(BookingErrors.RoomTypeNotOffered); continue; }
+
+                var travellerErrors = ValidateTravellers(room.Travellers);
+                if (travellerErrors.Count > 0) { errors.AddRange(travellerErrors); continue; }
+
+                // Infants take no bed and no seat; their gender doesn't count for the room.
+                var infants = room.Travellers.Where(t => IsInfant(t, returnDate)).ToList();
+                var sleepers = room.Travellers.Except(infants).ToList();
+                var guardians = sleepers.Count(t => IsAdult(t, departureDate));
+                var beds = (int)room.RoomType;   
+
+                if (sleepers.Count == 0) { errors.Add(BookingErrors.RoomEmpty); continue; }
+                if (sleepers.Count > beds) errors.Add(BookingErrors.RoomOverCapacity);
+                if (sleepers.Select(t => t.Gender).Distinct().Count() > 1 && sleepers.Count < beds)
+                    errors.Add(BookingErrors.MixedRoomNotFull);
+                if (infants.Count > guardians) errors.Add(BookingErrors.InfantWithoutGuardian);
+                if (infants.Count > 0 && package.InfantPrice is null) errors.Add(BookingErrors.InfantPriceMissing);
+
+                var price = offered.PricePerPerson!.Value;
+
+                deposit += infants.Count * DepositCalculator.ForTraveller(price + infantPrice)
+                         + (sleepers.Count - infants.Count) * DepositCalculator.ForTraveller(price);
+
+                quoteRooms.Add(new BookingQuoteRoomDto
+                {
+                    RoomType = room.RoomType,
+                    PricePerPerson = price,
+                    TravellerCount = sleepers.Count,
+                    InfantCount = infants.Count
+                });
+            }
+
+            if (errors.Count > 0)
+                return Result<BookingQuoteDto>.Failure(errors.Distinct().ToArray());
+
+            var seatCount = quoteRooms.Sum(r => r.TravellerCount);
+            if (seatCount > package.AvailableSpots)
+                return Result<BookingQuoteDto>.Failure(BookingErrors.NotEnoughSeats);
+
+            var infantCount = quoteRooms.Sum(r => r.InfantCount);
+            var total = quoteRooms.Sum(r => r.PricePerPerson * r.TravellerCount) + infantCount * infantPrice;
+            var isFullPayment = _businessClock.Now >= package.DepartureAt.AddDays(-FullPaymentDays);
+
+            return Result<BookingQuoteDto>.Success(new BookingQuoteDto
+            {
+                PackageId = package.Id,
+                PackageName = package.PackageName,
+                DepartureAt = package.DepartureAt,
+                Rooms = quoteRooms,
+                SeatCount = seatCount,
+                InfantCount = infantCount,
+                InfantPrice = infantPrice,
+                TotalPrice = total,
+                AmountDueNow = isFullPayment ? total : deposit,
+                IsFullPayment = isFullPayment
+            });
+        }
+
+        // Field checks per traveller; each error is reported once per room.
+        private List<Error> ValidateTravellers(List<BookingTravellerDto> travellers)
+        {
+            var errors = new List<Error>();
+            var today = _businessClock.Today;
+
+            foreach (var t in travellers)
+            {
+                if (string.IsNullOrWhiteSpace(t.FirstName) || string.IsNullOrWhiteSpace(t.LastName))
+                    errors.Add(BookingErrors.NameRequired);
+
+                if (t.DateOfBirth is null)
+                    errors.Add(BookingErrors.DateOfBirthRequired);
+                else
+                {
+                    var dob = DateOnly.FromDateTime(t.DateOfBirth.Value);
+                    if (dob < EarliestDateOfBirth || dob > today)   // blocks year 0008 (UBS-106 test)
+                        errors.Add(BookingErrors.DateOfBirthInvalid);
+                }
+
+                if (t.Gender is null || !Enum.IsDefined(t.Gender.Value))
+                    errors.Add(BookingErrors.GenderRequired);
+            }
+
+            return errors.Distinct().ToList();
+        }
+
+        // Still under 2 on the return date = infant for the whole trip.
+        private static bool IsInfant(BookingTravellerDto t, DateOnly returnDate)
+            => DateOnly.FromDateTime(t.DateOfBirth!.Value).AddYears(InfantAgeLimit) > returnDate;
+
+        private static bool IsAdult(BookingTravellerDto t, DateOnly departureDate)
+            => DateOnly.FromDateTime(t.DateOfBirth!.Value).AddYears(GuardianMinAge) <= departureDate;
     }
 }
