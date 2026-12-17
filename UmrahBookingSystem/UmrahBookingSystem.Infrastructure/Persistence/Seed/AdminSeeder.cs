@@ -23,16 +23,27 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Seed
             var email = section["Email"];
             var password = section["Password"];
 
+            var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
-                logger.LogWarning(
-                    "Admin seed skipped: Seed:Admin:Email or Seed:Admin:Password is missing in configuration.");
-                return;
+                // Config is missing: fine only if an admin already exists.
+                var admins = await userManager.GetUsersInRoleAsync(Roles.Admin);
+
+                if (admins.Count > 0)
+                {
+                    logger.LogWarning(
+                        "Admin seed skipped: Seed:Admin config is missing, but an admin already exists.");
+                    return;
+                }
+
+                logger.LogError(
+                    "Startup stopped: no admin exists and Seed:Admin:Email or Seed:Admin:Password is missing in configuration.");
+                throw new InvalidOperationException(
+                    "No admin exists and the Seed:Admin configuration is missing.");
             }
 
             var context = services.GetRequiredService<AppDbContext>();
-
-            var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 
             // Idempotent: the admin already exists, nothing to do.
             if (await userManager.FindByEmailAsync(email) is not null)
