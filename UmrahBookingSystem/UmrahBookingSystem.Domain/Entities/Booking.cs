@@ -4,7 +4,7 @@ using UmrahBookingSystem.Domain.Enums;
 
 namespace UmrahBookingSystem.Domain.Entities
 {
-    public class Booking : BaseEntity
+    public class Booking : BaseEntity, IEntity<int>
     {
         public int Id { get; set; }
         public string Reference { get; set; } = null!;
