@@ -7,5 +7,11 @@ namespace UmrahBookingSystem.Application.Interfaces.Services
     {
         // Checks every booking rule and calculates the price; saves nothing.
         Task<Result<BookingQuoteDto>> QuoteAsync(QuoteBookingDto dto, CancellationToken cancellationToken = default);
+
+        // Re-checks every rule, takes the seats and saves a Pending booking with a 10-minute hold.
+        Task<Result<BookingHoldDto>> CreateAsync(CreateBookingDto dto, string userId, CancellationToken cancellationToken = default);
+
+        // The client's own booking only; another client's Id gives NotFound.
+        Task<Result<BookingHoldDto>> GetHoldAsync(int id, string userId, CancellationToken cancellationToken = default);
     }
 }

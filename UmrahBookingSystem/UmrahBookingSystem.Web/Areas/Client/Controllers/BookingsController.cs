@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
+using UmrahBookingSystem.Application.Common.Results;
 using UmrahBookingSystem.Application.DTOs.Bookings;
 using UmrahBookingSystem.Application.DTOs.Packages;
 using UmrahBookingSystem.Application.Interfaces.Services;
@@ -46,10 +48,90 @@ namespace UmrahBookingSystem.Web.Areas.Client.Controllers
         public async Task<IActionResult> Create(BookingFormViewModel model, CancellationToken cancellationToken)
         {
             var result = await _bookingService.QuoteAsync(ToQuoteDto(model), cancellationToken);
-            if (result.IsSuccess)
-                return View("Summary", result.Value);
+            if (result.IsFailure)
+                return await ShowFormWithErrors(model, result.Errors, cancellationToken);
 
-            foreach (var error in result.Errors)
+            return View("Summary", new BookingSummaryViewModel
+            {
+                PackageId = model.PackageId,
+                Rooms = model.Rooms,
+                TermsAccepted = model.TermsAccepted,
+                IdempotencyKey = Guid.NewGuid(),    // one key per summary page
+                Quote = result.Value!
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Confirm(BookingSummaryViewModel model, CancellationToken cancellationToken)
+        {
+            if (model.IdempotencyKey == Guid.Empty)
+                return BadRequest();
+
+            var dto = new CreateBookingDto
+            {
+                PackageId = model.PackageId,
+                TermsAccepted = model.TermsAccepted,
+                Rooms = ToRoomRequests(model),
+                IdempotencyKey = model.IdempotencyKey
+            };
+
+            var result = await _bookingService.CreateAsync(dto, CurrentUserId(), cancellationToken);
+            if (result.IsFailure)
+                return await ShowFormWithErrors(model, result.Errors, cancellationToken);
+
+            // PRG: a refresh on the hold page doesn't post the booking again.
+            return RedirectToAction(nameof(Hold), new { id = result.Value!.Id });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Hold(int id, CancellationToken cancellationToken)
+        {
+            var result = await _bookingService.GetHoldAsync(id, CurrentUserId(), cancellationToken);
+            if (result.IsFailure)
+                return NotFound();
+
+            return View(result.Value);
+        }
+
+        private static QuoteBookingDto ToQuoteDto(BookingFormViewModel model) => new()
+        {
+            PackageId = model.PackageId,
+            TermsAccepted = model.TermsAccepted,
+            Rooms = ToRoomRequests(model)
+        };
+
+        // Empty rows are skipped, so "travels with row 2" must become a position in the
+        // list the service gets. A block with travellers but no room type is kept,
+        // so the service rejects it instead of dropping those travellers silently.
+        private static List<BookingRoomRequestDto> ToRoomRequests(BookingFormViewModel model) =>
+            model.Rooms
+                .Select(r =>
+                {
+                    var kept = r.Travellers.Select((t, row) => (t, row)).Where(x => !IsEmptyRow(x.t)).ToList();
+                    var position = kept.Select((x, i) => (x.row, i)).ToDictionary(p => p.row, p => p.i);
+
+                    return new BookingRoomRequestDto
+                    {
+                        RoomType = r.RoomType ?? default,
+                        Travellers = kept.Select(x => new BookingTravellerDto
+                        {
+                            FirstName = x.t.FirstName,
+                            LastName = x.t.LastName,
+                            DateOfBirth = x.t.DateOfBirth,
+                            Gender = x.t.Gender,
+                            TravelsWith = x.t.TravelsWith is int row && position.TryGetValue(row, out var p)
+                                ? p : (int?)null    // an empty chosen row = no guardian -> rejected
+                        }).ToList()
+                    };
+                })
+                .Where(r => r.RoomType != default || r.Travellers.Count > 0)
+                .ToList();
+
+        private async Task<IActionResult> ShowFormWithErrors(BookingFormViewModel model,
+            IEnumerable<Error> errors, CancellationToken cancellationToken)
+        {
+            foreach (var error in errors)
                 ModelState.AddModelError(string.Empty, error.Message);
 
             var package = await _packageService.GetClientDetailsAsync(model.PackageId, cancellationToken);
@@ -57,24 +139,11 @@ namespace UmrahBookingSystem.Web.Areas.Client.Controllers
                 return NotFound();
 
             FillDisplay(model, package.Value!);
-            return View(model);
+            return View("Create", model);
         }
 
-        // Empty rows are skipped. A block with travellers but no room type is kept,
-        // so the service rejects it instead of dropping those travellers silently.
-        private static QuoteBookingDto ToQuoteDto(BookingFormViewModel model) => new()
-        {
-            PackageId = model.PackageId,
-            TermsAccepted = model.TermsAccepted,
-            Rooms = model.Rooms
-                .Select(r => new BookingRoomRequestDto
-                {
-                    RoomType = r.RoomType ?? default,
-                    Travellers = r.Travellers.Where(t => !IsEmptyRow(t)).ToList()
-                })
-                .Where(r => r.RoomType != default || r.Travellers.Count > 0)
-                .ToList()
-        };
+        // The ClientOnly policy guarantees a logged-in user here.
+        private string CurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         private static bool IsEmptyRow(BookingTravellerDto t) =>
             string.IsNullOrWhiteSpace(t.FirstName) && string.IsNullOrWhiteSpace(t.LastName)

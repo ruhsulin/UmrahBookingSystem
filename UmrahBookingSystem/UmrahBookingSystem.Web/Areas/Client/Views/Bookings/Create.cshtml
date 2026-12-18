@@ -2,12 +2,14 @@
 @model UmrahBookingSystem.Web.Areas.Client.ViewModels.Bookings.BookingFormViewModel
 @{
     ViewData["Title"] = "Book " + Model.PackageName;
+    const int BedRows = 4;   // Quad = most beds; the rows after it are infant rows (max 2 per room)
 }
 
 <h1 class="mb-3">Book: @Model.PackageName</h1>
 <p class="text-muted">
     Up to 3 rooms. Add one row per traveller.
-    A child under 2 on the return date is an infant: no bed, and stays in the room of a traveller aged 18 or older.
+    A child under 2 on the return date is an infant: no bed, in the same room as the adult (18+) it flies with.
+    Use "+ Add infant" and choose that adult; one infant per adult.
 </p>
 
 <form asp-action="Create" method="post">
@@ -32,21 +34,41 @@
                 @for (int t = 0; t < room.Travellers.Count; t++)
                 {
                     var tr = room.Travellers[t];
+                    bool isInfantRow = t >= BedRows;
                     bool rowUsed = !string.IsNullOrWhiteSpace(tr.FirstName) || !string.IsNullOrWhiteSpace(tr.LastName)
                                    || tr.DateOfBirth.HasValue || tr.Gender.HasValue;
+                    bool hidden = isInfantRow ? !rowUsed : (t > 0 && !rowUsed);
 
-                    <div class="row g-2 mb-2 traveller-row @(t > 0 && !rowUsed ? "d-none" : "")">
-                        <div class="col-md-3"><input asp-for="Rooms[r].Travellers[t].FirstName" class="form-control" placeholder="First name" /></div>
-                        <div class="col-md-3"><input asp-for="Rooms[r].Travellers[t].LastName" class="form-control" placeholder="Last name" /></div>
+                    <div class="row g-2 mb-2 @(isInfantRow ? "infant-row" : "traveller-row") @(hidden ? "d-none" : "")">
+                        @if (isInfantRow)
+                        {
+                            <div class="col-12"><span class="badge text-bg-info">Infant</span></div>
+                        }
+                        <div class="col-md-2"><input asp-for="Rooms[r].Travellers[t].FirstName" class="form-control" placeholder="First name" /></div>
+                        <div class="col-md-2"><input asp-for="Rooms[r].Travellers[t].LastName" class="form-control" placeholder="Last name" /></div>
                         <div class="col-md-3"><input asp-for="Rooms[r].Travellers[t].DateOfBirth" type="date" class="form-control" /></div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <select asp-for="Rooms[r].Travellers[t].Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select">
                                 <option value="">Gender</option>
                             </select>
                         </div>
+                        @if (isInfantRow)
+                        {
+                            <div class="col-md-3">
+                                @* The value is the form row; the server checks age, room and one infant per adult. *@
+                                <select asp-for="Rooms[r].Travellers[t].TravelsWith" class="form-select js-travels-with">
+                                    <option value="">Travels with…</option>
+                                    @for (int g = 0; g < BedRows; g++)
+                                    {
+                                        <option value="@g" data-row="@g">Traveller @(g + 1)</option>
+                                    }
+                                </select>
+                            </div>
+                        }
                     </div>
                 }
-                <button type="button" class="btn btn-sm btn-outline-primary js-add-traveller">+ Add traveller</button>
+                <button type="button" class="btn btn-sm btn-outline-primary js-add-row" data-row-class="traveller-row">+ Add traveller</button>
+                <button type="button" class="btn btn-sm btn-outline-info js-add-row" data-row-class="infant-row">+ Add infant</button>
             </div>
         </div>
     }
@@ -71,12 +93,13 @@
             if (!scope.querySelector(selector)) button.classList.add('d-none');
         }
 
-        document.querySelectorAll('.js-add-traveller').forEach(button => {
+        document.querySelectorAll('.js-add-row').forEach(button => {
             const room = button.closest('.booking-room');
-            hideIfDone(button, room, '.traveller-row.d-none');
+            const selector = `.${button.dataset.rowClass}.d-none`;
+            hideIfDone(button, room, selector);
             button.addEventListener('click', () => {
-                room.querySelector('.traveller-row.d-none')?.classList.remove('d-none');
-                hideIfDone(button, room, '.traveller-row.d-none');
+                room.querySelector(selector)?.classList.remove('d-none');
+                hideIfDone(button, room, selector);
             });
         });
 
@@ -85,6 +108,25 @@
         addRoom.addEventListener('click', () => {
             document.querySelector('.booking-room.d-none')?.classList.remove('d-none');
             hideIfDone(addRoom, document, '.booking-room.d-none');
+        });
+
+        // "Travels with" lists only travellers with a name; the value stays the row number.
+        // Without this script all four rows show, and the server rejects a wrong choice.
+        document.querySelectorAll('.booking-room').forEach(room => {
+            const rows = [...room.querySelectorAll('.traveller-row, .infant-row')];
+            const refresh = () => room.querySelectorAll('.js-travels-with').forEach(select => {
+                select.querySelectorAll('option[data-row]').forEach(option => {
+                    const row = rows[option.dataset.row];
+                    const name = ['FirstName', 'LastName']
+                        .map(f => row.querySelector(`[name$=".${f}"]`).value.trim())
+                        .join(' ').trim();
+                    option.textContent = name;
+                    option.hidden = option.disabled = !name;   // disabled too: Safari ignores hidden options
+                });
+                if (select.selectedOptions[0]?.disabled) select.value = '';   // the chosen adult was cleared
+            });
+            room.addEventListener('input', refresh);
+            refresh();
         });
     </script>
 }

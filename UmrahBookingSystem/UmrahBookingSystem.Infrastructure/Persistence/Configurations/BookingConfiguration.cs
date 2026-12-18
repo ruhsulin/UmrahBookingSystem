@@ -39,6 +39,7 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
 
             builder.Property(b => b.Status)
                 .HasConversion<string>()
+                .HasMaxLength(20)                    // longest value: "PaymentOverdue"
                 .IsRequired()
                 .HasDefaultValue(BookingStatus.Pending);
 
@@ -68,6 +69,11 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
             builder.HasIndex(b => b.IdempotencyKey)
                .IsUnique()
                .HasDatabaseName("IX_Bookings_IdempotencyKey");
+
+            // One active hold per client.
+            builder.HasIndex(b => b.UserId, "IX_Bookings_UserId_ActiveHold")
+               .IsUnique()
+               .HasFilter("[Status] = N'Pending' AND [IsDeleted] = 0");
         }
     }
 }

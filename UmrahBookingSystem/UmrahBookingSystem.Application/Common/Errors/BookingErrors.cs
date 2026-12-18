@@ -5,12 +5,15 @@ namespace UmrahBookingSystem.Application.Common.Errors
     public static class BookingErrors
     {
         public static readonly Error PackageNotFound = Error.NotFound("Package");
+        public static readonly Error BookingNotFound = Error.NotFound("Booking");
 
         // Package state
         public static readonly Error BookingClosed =
             new("Booking.BookingClosed", "Online booking closes 7 days before departure. Please contact the office.");
         public static readonly Error NotEnoughSeats =
             new("Booking.NotEnoughSeats", "There are not enough seats left on this package.");
+        public static readonly Error ActiveHoldExists =
+            new("Booking.ActiveHoldExists", "You already have seats on hold. Finish that booking or wait until the hold expires.");
         public static readonly Error InfantPriceMissing =
             new("Booking.InfantPriceMissing", "This package has no infant price yet. Please contact the office.");
 
@@ -38,7 +41,7 @@ namespace UmrahBookingSystem.Application.Common.Errors
         public static readonly Error GenderRequired =
             new("Booking.GenderRequired", "Gender is required for every traveller.");
         public static readonly Error InfantWithoutGuardian =
-            new("Booking.InfantWithoutGuardian", "Every infant needs a traveller aged 18 or older in the same room.");
+            new("Booking.InfantWithoutGuardian", "Choose who each infant travels with: a traveller aged 18 or older in the same room, one infant per adult.");
 
         // Terms
         public static readonly Error TermsNotAccepted =

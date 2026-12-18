@@ -322,7 +322,8 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("nvarchar(max)")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
                         .HasDefaultValue("Pending");
 
                     b.Property<DateTime>("TermsAcceptedAt")
@@ -363,6 +364,10 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("IX_Bookings_UserId");
+
+                    b.HasIndex(new[] { "UserId" }, "IX_Bookings_UserId_ActiveHold")
+                        .IsUnique()
+                        .HasFilter("[Status] = N'Pending' AND [IsDeleted] = 0");
 
                     b.ToTable("Bookings", null, t =>
                         {
