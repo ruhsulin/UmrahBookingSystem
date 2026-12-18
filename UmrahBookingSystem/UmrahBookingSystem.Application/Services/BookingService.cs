@@ -58,14 +58,14 @@ namespace UmrahBookingSystem.Application.Services
                 // Infants take no bed and no seat; their gender doesn't count for the room.
                 var infants = room.Travellers.Where(t => IsInfant(t, returnDate)).ToList();
                 var sleepers = room.Travellers.Except(infants).ToList();
-                var guardians = sleepers.Count(t => IsAdult(t, departureDate));
                 var beds = (int)room.RoomType;   
 
                 if (sleepers.Count == 0) { errors.Add(BookingErrors.RoomEmpty); continue; }
                 if (sleepers.Count > beds) errors.Add(BookingErrors.RoomOverCapacity);
                 if (sleepers.Select(t => t.Gender).Distinct().Count() > 1 && sleepers.Count < beds)
                     errors.Add(BookingErrors.MixedRoomNotFull);
-                if (infants.Count > guardians) errors.Add(BookingErrors.InfantWithoutGuardian);
+                if (!InfantsHaveGuardians(room.Travellers, infants, departureDate))
+                    errors.Add(BookingErrors.InfantWithoutGuardian); 
                 if (infants.Count > 0 && package.InfantPrice is null) errors.Add(BookingErrors.InfantPriceMissing);
 
                 var price = offered.PricePerPerson!.Value;
@@ -133,6 +133,23 @@ namespace UmrahBookingSystem.Application.Services
             }
 
             return errors.Distinct().ToList();
+        }
+
+        // The airline links each infant to one specific adult: the client chooses.
+        private static bool InfantsHaveGuardians(List<BookingTravellerDto> travellers,
+            List<BookingTravellerDto> infants, DateOnly departureDate)
+        {
+            var taken = new HashSet<int>();
+            foreach (var infant in infants)
+            {
+                if (infant.TravelsWith is not int i || i < 0 || i >= travellers.Count)
+                    return false;
+
+                var guardian = travellers[i];
+                if (infants.Contains(guardian) || !IsAdult(guardian, departureDate) || !taken.Add(i))
+                    return false;
+            }
+            return true;
         }
 
         // Still under 2 on the return date = infant for the whole trip.
