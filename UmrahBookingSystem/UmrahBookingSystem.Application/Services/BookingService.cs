@@ -171,7 +171,17 @@ namespace UmrahBookingSystem.Application.Services
             await transaction.CommitAsync(cancellationToken);
             return Result<BookingHoldDto>.Success(ToHoldDto(booking));
         }
-        
+
+        public async Task<Result<BookingHoldDto>> GetHoldAsync(int id, string userId, CancellationToken cancellationToken = default)
+        {
+            // NotFound: don't reveal that the Id exists.
+            var booking = await _bookingRepository.GetByIdAsync(id, cancellationToken);
+            if (booking is null || booking.UserId != userId)
+                return Result<BookingHoldDto>.Failure(BookingErrors.BookingNotFound);
+
+            return Result<BookingHoldDto>.Success(ToHoldDto(booking));
+        }
+
         // Field checks per traveller; each error is reported once per room.
         private List<Error> ValidateTravellers(List<BookingTravellerDto> travellers)
         {
@@ -275,6 +285,7 @@ namespace UmrahBookingSystem.Application.Services
         {
             Id = b.Id,
             Reference = b.Reference,
+            Status = b.Status,
             HoldExpiresAt = b.HoldExpiresAt!.Value
         };
 

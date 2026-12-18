@@ -5,6 +5,7 @@ namespace UmrahBookingSystem.Application.Common.Errors
     public static class BookingErrors
     {
         public static readonly Error PackageNotFound = Error.NotFound("Package");
+        public static readonly Error BookingNotFound = Error.NotFound("Booking");
 
         // Package state
         public static readonly Error BookingClosed =
@@ -12,7 +13,7 @@ namespace UmrahBookingSystem.Application.Common.Errors
         public static readonly Error NotEnoughSeats =
             new("Booking.NotEnoughSeats", "There are not enough seats left on this package.");
         public static readonly Error ActiveHoldExists =
-    new("Booking.ActiveHoldExists", "You already have seats on hold. Finish that booking or wait until the hold expires.");
+            new("Booking.ActiveHoldExists", "You already have seats on hold. Finish that booking or wait until the hold expires.");
         public static readonly Error InfantPriceMissing =
             new("Booking.InfantPriceMissing", "This package has no infant price yet. Please contact the office.");
 
