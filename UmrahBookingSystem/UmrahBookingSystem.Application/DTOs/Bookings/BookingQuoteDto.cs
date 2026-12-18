@@ -7,6 +7,7 @@ namespace UmrahBookingSystem.Application.DTOs.Bookings
         public int PackageId { get; set; }
         public string PackageName { get; set; } = null!;
         public DateTimeOffset DepartureAt { get; set; }
+        public DateTimeOffset ReturnAt { get; set; }
         public List<BookingQuoteRoomDto> Rooms { get; set; } = new();
         public int SeatCount { get; set; }          // travellers who take a seat (no infants)
         public int InfantCount { get; set; }

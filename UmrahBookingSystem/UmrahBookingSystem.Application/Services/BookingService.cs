@@ -3,6 +3,11 @@ using UmrahBookingSystem.Application.Common.Pricing;
 using UmrahBookingSystem.Application.Common.Results;
 using UmrahBookingSystem.Application.DTOs.Bookings;
 using UmrahBookingSystem.Application.Interfaces.Services;
+using System.Security.Cryptography;
+using UmrahBookingSystem.Application.Common.Exceptions;
+using UmrahBookingSystem.Application.Interfaces.Repositories;
+using UmrahBookingSystem.Domain.Entities;
+using UmrahBookingSystem.Domain.Enums;
 
 namespace UmrahBookingSystem.Application.Services
 {
@@ -13,15 +18,23 @@ namespace UmrahBookingSystem.Application.Services
         private const int FullPaymentDays = 30;     // balance deadline has already passed
         private const int InfantAgeLimit = 2;       // infant = under 2 on the return date
         private const int GuardianMinAge = 18;      // guardian 18+ on the departure date
+        private const int HoldMinutes = 10;             // seats held while the client pays
+        private const int MaxReferenceAttempts = 3;     // a reference collision is very rare
+        private const string ReferenceAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I: easy to read over the phone
         private static readonly DateOnly EarliestDateOfBirth = new(1900, 1, 1);
 
         private readonly IPackageService _packageService;
         private readonly IBusinessClock _businessClock;
+        private readonly IBookingRepository _bookingRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public BookingService(IPackageService packageService, IBusinessClock businessClock)
+        public BookingService(IPackageService packageService, IBusinessClock businessClock,
+             IBookingRepository bookingRepository, IUnitOfWork unitOfWork)
         {
             _packageService = packageService;
             _businessClock = businessClock;
+            _bookingRepository = bookingRepository;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<Result<BookingQuoteDto>> QuoteAsync(QuoteBookingDto dto, CancellationToken cancellationToken = default)
@@ -108,6 +121,57 @@ namespace UmrahBookingSystem.Application.Services
             });
         }
 
+        public async Task<Result<BookingHoldDto>> CreateAsync(CreateBookingDto dto, string userId, CancellationToken cancellationToken = default)
+        {
+            var existing = await _bookingRepository.GetByIdempotencyKeyAsync(dto.IdempotencyKey, cancellationToken);
+            if (existing is not null)
+                return Result<BookingHoldDto>.Success(ToHoldDto(existing));
+
+            await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+            var now = _businessClock.Now;
+
+            await _bookingRepository.ReleaseExpiredHoldsAsync(dto.PackageId, userId, now, cancellationToken);
+
+            if (await _bookingRepository.HasActiveHoldAsync(userId, cancellationToken))
+                return Result<BookingHoldDto>.Failure(BookingErrors.ActiveHoldExists);
+
+            var quoteResult = await QuoteAsync(dto, cancellationToken);
+            if (quoteResult.IsFailure)
+                return Result<BookingHoldDto>.Failure(quoteResult.Errors.ToArray());
+            var quote = quoteResult.Value!;
+
+            if (!await _bookingRepository.TakeSeatsAsync(dto.PackageId, quote.SeatCount, cancellationToken))
+                return Result<BookingHoldDto>.Failure(BookingErrors.NotEnoughSeats);
+
+            var roomIds = await _bookingRepository.GetPackageRoomIdsAsync(dto.PackageId, cancellationToken);
+            var booking = BuildBooking(dto, quote, roomIds, userId, now);
+            await _bookingRepository.InsertAsync(booking, cancellationToken);
+
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    await _unitOfWork.SaveChangesAsync(cancellationToken);
+                    break;
+                }
+                catch (UniqueConstraintException)
+                {
+                    var first = await _bookingRepository.GetByIdempotencyKeyAsync(dto.IdempotencyKey, cancellationToken);
+                    if (first is not null)
+                        return Result<BookingHoldDto>.Success(ToHoldDto(first));   
+
+                    if (await _bookingRepository.HasActiveHoldAsync(userId, cancellationToken))
+                        return Result<BookingHoldDto>.Failure(BookingErrors.ActiveHoldExists);   // second tab
+
+                    if (attempt == MaxReferenceAttempts) throw;
+                    booking.Reference = GenerateReference();   
+                }
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return Result<BookingHoldDto>.Success(ToHoldDto(booking));
+        }
+        
         // Field checks per traveller; each error is reported once per room.
         private List<Error> ValidateTravellers(List<BookingTravellerDto> travellers)
         {
@@ -151,6 +215,68 @@ namespace UmrahBookingSystem.Application.Services
             }
             return true;
         }
+
+        // Snapshots (price, room type) are copied, so later package edits don't change this booking.
+        private static Booking BuildBooking(CreateBookingDto dto, BookingQuoteDto quote,
+            Dictionary<RoomType, int> roomIds, string userId, DateTimeOffset now)
+        {
+            var returnDate = DateOnly.FromDateTime(quote.ReturnAt.DateTime);
+            var booking = new Booking
+            {
+                Reference = GenerateReference(),
+                IdempotencyKey = dto.IdempotencyKey,
+                UserId = userId,
+                PackageId = dto.PackageId,
+                SeatCount = quote.SeatCount,
+                TotalPrice = quote.TotalPrice,
+                InfantPrice = quote.InfantCount > 0 ? quote.InfantPrice : null,
+                Status = BookingStatus.Pending,
+                HoldExpiresAt = now.AddMinutes(HoldMinutes),
+                TermsAcceptedAt = now.UtcDateTime
+            };
+
+            for (var r = 0; r < dto.Rooms.Count; r++)
+            {
+                var request = dto.Rooms[r];
+                var bookingRoom = new BookingRoom
+                {
+                    PackageRoomId = roomIds[request.RoomType],
+                    RoomType = request.RoomType,
+                    PricePerPerson = quote.Rooms[r].PricePerPerson
+                };
+                booking.BookingRooms.Add(bookingRoom);
+
+                var passengers = request.Travellers.Select(t => new Passenger
+                {
+                    FirstName = t.FirstName!.Trim(),
+                    LastName = t.LastName!.Trim(),
+                    DateOfBirth = t.DateOfBirth!.Value.Date,
+                    Gender = t.Gender!.Value
+                }).ToList();
+
+                for (var i = 0; i < passengers.Count; i++)
+                {
+                    // Only an infant gets a guardian.
+                    if (IsInfant(request.Travellers[i], returnDate) && request.Travellers[i].TravelsWith is int g)
+                        passengers[i].Guardian = passengers[g];
+
+                    bookingRoom.Passengers.Add(passengers[i]);
+                    booking.Passengers.Add(passengers[i]);
+                }
+            }
+
+            return booking;
+        }
+
+        private static string GenerateReference()
+            => "TP-" + RandomNumberGenerator.GetString(ReferenceAlphabet, 6);
+
+        private static BookingHoldDto ToHoldDto(Booking b) => new()
+        {
+            Id = b.Id,
+            Reference = b.Reference,
+            HoldExpiresAt = b.HoldExpiresAt!.Value
+        };
 
         // Still under 2 on the return date = infant for the whole trip.
         private static bool IsInfant(BookingTravellerDto t, DateOnly returnDate)
