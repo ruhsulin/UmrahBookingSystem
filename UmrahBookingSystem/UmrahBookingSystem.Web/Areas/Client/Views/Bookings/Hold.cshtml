@@ -1,0 +1,49 @@
+﻿@using UmrahBookingSystem.Application.Interfaces.Services
+@using UmrahBookingSystem.Domain.Enums
+@model UmrahBookingSystem.Application.DTOs.Bookings.BookingHoldDto
+@inject IBusinessClock Clock
+@{
+    ViewData["Title"] = "Booking " + Model.Reference;
+    // From the server's clock: a wrong clock on the client's computer doesn't matter.
+    var secondsLeft = Model.Status == BookingStatus.Pending && Model.HoldExpiresAt.HasValue
+        ? (int)Math.Max(0, (Model.HoldExpiresAt.Value - Clock.Now).TotalSeconds)
+        : 0;
+}
+
+<h1 class="mb-3">Booking @Model.Reference</h1>
+
+<div id="hold-active" class="alert alert-success @(secondsLeft > 0 ? "" : "d-none")">
+    Your seats are held for <strong id="countdown">@($"{secondsLeft / 60:00}:{secondsLeft % 60:00}")</strong>.
+    Online payment comes next; until then the hold ends when the timer runs out.
+</div>
+
+<div id="hold-expired" class="alert alert-warning @(secondsLeft > 0 ? "d-none" : "")">
+    Your hold has expired, and the seats are no longer reserved for you.
+    <a asp-area="" asp-controller="Packages" asp-action="Index">Back to packages</a>
+</div>
+
+<p class="text-muted">Keep your reference <strong>@Model.Reference</strong> for any question to the office.</p>
+
+@section Scripts {
+    <script>
+        // Display only: the server checks the hold again on every action.
+        (() => {
+            const end = Date.now() + @secondsLeft * 1000;
+            const countdown = document.getElementById('countdown');
+            const pad = n => String(n).padStart(2, '0');
+
+            const tick = () => {
+                const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+                countdown.textContent = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
+                if (left === 0) {
+                    clearInterval(timer);
+                    document.getElementById('hold-active').classList.add('d-none');
+                    document.getElementById('hold-expired').classList.remove('d-none');
+                }
+            };
+
+            const timer = setInterval(tick, 1000);
+            tick();
+        })();
+    </script>
+}

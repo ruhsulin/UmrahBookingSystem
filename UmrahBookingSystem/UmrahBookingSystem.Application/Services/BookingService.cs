@@ -286,7 +286,7 @@ namespace UmrahBookingSystem.Application.Services
             Id = b.Id,
             Reference = b.Reference,
             Status = b.Status,
-            HoldExpiresAt = b.HoldExpiresAt!.Value
+            HoldExpiresAt = b.HoldExpiresAt
         };
 
         // Still under 2 on the return date = infant for the whole trip.
