@@ -38,7 +38,7 @@ namespace UmrahBookingSystem.Application.Common.Errors
         public static readonly Error GenderRequired =
             new("Booking.GenderRequired", "Gender is required for every traveller.");
         public static readonly Error InfantWithoutGuardian =
-            new("Booking.InfantWithoutGuardian", "Every infant needs a traveller aged 18 or older in the same room.");
+            new("Booking.InfantWithoutGuardian", "Choose who each infant travels with: a traveller aged 18 or older in the same room, one infant per adult.");
 
         // Terms
         public static readonly Error TermsNotAccepted =
