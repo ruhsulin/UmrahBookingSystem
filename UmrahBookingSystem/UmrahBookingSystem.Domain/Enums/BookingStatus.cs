@@ -6,6 +6,7 @@
         Confirmed,
         PaymentOverdue,
         Cancelled,
-        Completed
+        Completed,
+        Expired     // an unpaid hold that ran out
     }
 }
