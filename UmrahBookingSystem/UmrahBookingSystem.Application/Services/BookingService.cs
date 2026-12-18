@@ -1,11 +1,11 @@
-﻿using UmrahBookingSystem.Application.Common.Errors;
+﻿using System.Security.Cryptography;
+using UmrahBookingSystem.Application.Common.Errors;
+using UmrahBookingSystem.Application.Common.Exceptions;
 using UmrahBookingSystem.Application.Common.Pricing;
 using UmrahBookingSystem.Application.Common.Results;
 using UmrahBookingSystem.Application.DTOs.Bookings;
-using UmrahBookingSystem.Application.Interfaces.Services;
-using System.Security.Cryptography;
-using UmrahBookingSystem.Application.Common.Exceptions;
 using UmrahBookingSystem.Application.Interfaces.Repositories;
+using UmrahBookingSystem.Application.Interfaces.Services;
 using UmrahBookingSystem.Domain.Entities;
 using UmrahBookingSystem.Domain.Enums;
 
@@ -111,6 +111,7 @@ namespace UmrahBookingSystem.Application.Services
                 PackageId = package.Id,
                 PackageName = package.PackageName,
                 DepartureAt = package.DepartureAt,
+                ReturnAt = package.ReturnAt,
                 Rooms = quoteRooms,
                 SeatCount = seatCount,
                 InfantCount = infantCount,
@@ -123,17 +124,24 @@ namespace UmrahBookingSystem.Application.Services
 
         public async Task<Result<BookingHoldDto>> CreateAsync(CreateBookingDto dto, string userId, CancellationToken cancellationToken = default)
         {
+            // Every return before CommitAsync rolls back, including the seats taken.
+            await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+            // Same form sent twice: return the first booking. Inside the transaction, so a second
+            // request waits for the first one's commit (the key row is locked) instead of seeing a hold.
+
             var existing = await _bookingRepository.GetByIdempotencyKeyAsync(dto.IdempotencyKey, cancellationToken);
             if (existing is not null)
                 return Result<BookingHoldDto>.Success(ToHoldDto(existing));
 
-            await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
             var now = _businessClock.Now;
 
+            // Until Hangfire: expired holds give their seats back before seats are counted.
             await _bookingRepository.ReleaseExpiredHoldsAsync(dto.PackageId, userId, now, cancellationToken);
 
+            // The hold may be our own first click (double click): same key = same booking.
             if (await _bookingRepository.HasActiveHoldAsync(userId, cancellationToken))
-                return Result<BookingHoldDto>.Failure(BookingErrors.ActiveHoldExists);
+                return await SameBookingOr(dto.IdempotencyKey, BookingErrors.ActiveHoldExists, cancellationToken);
 
             var quoteResult = await QuoteAsync(dto, cancellationToken);
             if (quoteResult.IsFailure)
@@ -224,6 +232,16 @@ namespace UmrahBookingSystem.Application.Services
                     return false;
             }
             return true;
+        }
+
+        // The first request of a double click may have just committed: if the key exists,
+        // answer with that booking; otherwise the error is real.
+        private async Task<Result<BookingHoldDto>> SameBookingOr(Guid idempotencyKey, Error error, CancellationToken cancellationToken)
+        {
+            var first = await _bookingRepository.GetByIdempotencyKeyAsync(idempotencyKey, cancellationToken);
+            return first is not null
+                ? Result<BookingHoldDto>.Success(ToHoldDto(first))
+                : Result<BookingHoldDto>.Failure(error);
         }
 
         // Snapshots (price, room type) are copied, so later package edits don't change this booking.
