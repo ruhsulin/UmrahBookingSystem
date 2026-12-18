@@ -48,5 +48,10 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
 
         public Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default)
             => _dbSet.AnyAsync(b => b.UserId == userId && b.Status == BookingStatus.Pending, cancellationToken);
+
+        public Task<Dictionary<RoomType, int>> GetPackageRoomIdsAsync(int packageId, CancellationToken cancellationToken = default)
+            => _dbContext.Set<PackageRoom>()
+                         .Where(r => r.PackageId == packageId)
+                         .ToDictionaryAsync(r => r.RoomType, r => r.Id, cancellationToken);
     }
 }
