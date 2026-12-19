@@ -90,5 +90,15 @@ namespace UmrahBookingSystem.Application.Common.Errors
         public static Error MaxPassengerBelowBooked(int bookedSeats) =>
             new("Package.MaxPassengerBelowBooked",
                 $"Capacity cannot be lower than the {bookedSeats} seats already booked.");
+
+        // Client list filters
+        public static readonly Error FilterDateInvalid =
+       new("Package.FilterDateInvalid", "Choose a valid date.");
+        public static readonly Error FilterDateRangeInvalid =
+            new("Package.FilterDateRangeInvalid", "The 'from' date can't be after the 'to' date.");
+        public static readonly Error FilterPriceNegative =
+            new("Package.FilterPriceNegative", "A price can't be negative.");
+        public static readonly Error FilterPriceRangeInvalid =
+            new("Package.FilterPriceRangeInvalid", "The minimum price can't be higher than the maximum price.");
     }
 }
