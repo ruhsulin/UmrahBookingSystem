@@ -11,9 +11,32 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
     {
         public PackageRepository(AppDbContext dbContext) : base(dbContext) { }
 
-        public async Task<List<PackageDto>> GetListAsync(CancellationToken cancellationToken = default)
+        public async Task<List<PackageDto>> GetAdminListAsync(DateTimeOffset now, string? name, DateTimeOffset? departureFrom,
+                                            DateTimeOffset? departureTo, PackageStatusFilter status, bool nightsMismatchOnly,
+                                            CancellationToken cancellationToken = default)
         {
-            return await _dbSet
+            IQueryable<Package> query = _dbSet;
+
+            if (!string.IsNullOrEmpty(name))
+                query = query.Where(p => p.PackageName.Contains(name));
+
+            if (departureFrom.HasValue)
+                query = query.Where(p => p.DepartureAt >= departureFrom.Value);
+
+            if (departureTo.HasValue)
+                query = query.Where(p => p.DepartureAt < departureTo.Value);   // end not included
+
+            // a package is departed when the plane has left.
+            if (status == PackageStatusFilter.Upcoming)
+                query = query.Where(p => p.DepartureAt > now);
+            else if (status == PackageStatusFilter.Departed)
+                query = query.Where(p => p.DepartureAt <= now);
+
+            if (nightsMismatchOnly)
+                query = query.Where(p => p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights)
+                                      != EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date));
+
+            return await query
                 .OrderBy(p => p.DepartureAt)
                 .Select(p => new PackageDto
                 {
@@ -31,7 +54,6 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                 })
                 .ToListAsync(cancellationToken);
         }
-
         public async Task<List<ClientPackageCardDto>> GetClientListAsync(DateTimeOffset now, DateTimeOffset? departureFrom, DateTimeOffset? departureTo,
                                                                          decimal? minPrice, decimal? maxPrice, CancellationToken cancellationToken = default)
         {

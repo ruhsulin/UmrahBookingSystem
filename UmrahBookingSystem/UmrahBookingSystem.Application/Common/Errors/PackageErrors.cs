@@ -49,7 +49,7 @@ namespace UmrahBookingSystem.Application.Common.Errors
         public static readonly Error RoomPriceInvalid =
             new("Package.RoomPriceInvalid", "A room price must be greater than 0.");
         public static readonly Error RoomTypeInvalid =
-    new("Package.RoomTypeInvalid", "Unknown room type.");
+            new("Package.RoomTypeInvalid", "Unknown room type.");
 
         // Hotels
         public static readonly Error HotelRequired =
@@ -81,7 +81,7 @@ namespace UmrahBookingSystem.Application.Common.Errors
             new("Package.HasBookings", "This package has bookings and cannot be deleted.");
 
         public static Error TooLong(string field, int max) =>
-       new($"Package.{field.Replace(" ", "")}TooLong", $"{field} can be at most {max} characters.");
+            new($"Package.{field.Replace(" ", "")}TooLong", $"{field} can be at most {max} characters.");
 
         public static Error NightsDoNotMatchTrip(int hotelNights, int tripNights) =>
             new("Package.NightsDoNotMatchTrip",
@@ -93,12 +93,14 @@ namespace UmrahBookingSystem.Application.Common.Errors
 
         // Client list filters
         public static readonly Error FilterDateInvalid =
-       new("Package.FilterDateInvalid", "Choose a valid date.");
+            new("Package.FilterDateInvalid", "Choose a valid date.");
         public static readonly Error FilterDateRangeInvalid =
             new("Package.FilterDateRangeInvalid", "The 'from' date can't be after the 'to' date.");
         public static readonly Error FilterPriceNegative =
             new("Package.FilterPriceNegative", "A price can't be negative.");
         public static readonly Error FilterPriceRangeInvalid =
             new("Package.FilterPriceRangeInvalid", "The minimum price can't be higher than the maximum price.");
+        public static readonly Error FilterStatusInvalid =
+            new("Package.FilterStatusInvalid", "Choose a valid status.");
     }
 }

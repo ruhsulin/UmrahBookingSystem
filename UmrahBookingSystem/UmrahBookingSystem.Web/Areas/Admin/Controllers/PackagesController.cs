@@ -34,8 +34,7 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            var result = await _packageService.GetAllAsync(cancellationToken);
-            if (result.IsFailure)
+            var result = await _packageService.GetAdminListAsync(new AdminPackageFilterDto(), cancellationToken); if (result.IsFailure)
             {
                 ViewData["Error"] = result.Errors[0].Message;
                 return View(new List<PackageDto>());
