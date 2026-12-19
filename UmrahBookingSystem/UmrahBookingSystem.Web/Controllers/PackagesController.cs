@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using UmrahBookingSystem.Application.DTOs.Packages;
 using UmrahBookingSystem.Application.Interfaces.Services;
+using UmrahBookingSystem.Web.ViewModels.Packages;
 
 namespace UmrahBookingSystem.Web.Controllers
 {
@@ -16,17 +17,46 @@ namespace UmrahBookingSystem.Web.Controllers
             _packageService = packageService;
         }
 
-        public async Task<IActionResult> Index(CancellationToken cancellationToken)
+        public async Task<IActionResult> Index(DateOnly? departureFrom, DateOnly? departureTo,
+            decimal? minPrice, decimal? maxPrice, CancellationToken cancellationToken)
         {
-            //var result = await _packageService.GetClientListAsync(cancellationToken);
-            var result = await _packageService.GetClientListAsync(new ClientPackageFilterDto(), cancellationToken);
-            if (result.IsFailure)
+            var model = new PackageListViewModel
             {
-                ViewData["Error"] = result.Errors[0].Message;
-                return View(new List<ClientPackageCardDto>());
+                DepartureFrom = departureFrom,
+                DepartureTo = departureTo,
+                MinPrice = minPrice,
+                MaxPrice = maxPrice
+            };
+
+            // "abc" typed into the URL doesn't bind to a date or a number.
+            if (!ModelState.IsValid)
+                model.Errors.Add("Enter valid dates and prices.");
+
+            if (model.Errors.Count == 0)
+            {
+                var filter = new ClientPackageFilterDto
+                {
+                    DepartureFrom = departureFrom,
+                    DepartureTo = departureTo,
+                    MinPrice = minPrice,
+                    MaxPrice = maxPrice
+                };
+
+                var result = await _packageService.GetClientListAsync(filter, cancellationToken);
+                if (result.IsSuccess)
+                {
+                    model.Packages = result.Value!;
+                    return View(model);
+                }
+                model.Errors.AddRange(result.Errors.Select(e => e.Message));
             }
 
-            return View(result.Value);
+            // A wrong filter: show the message and every package, never an empty page.
+            var all = await _packageService.GetClientListAsync(new ClientPackageFilterDto(), cancellationToken);
+            if (all.IsSuccess)
+                model.Packages = all.Value!;
+
+            return View(model);
         }
 
         public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)

@@ -45,17 +45,14 @@ namespace UmrahBookingSystem.Application.Services
             if (errors.Count > 0)
                 return Result<List<ClientPackageCardDto>>.Failure(errors.ToArray());
 
-            // "March 2027" = from 1 March 00:00 to 1 April 00:00, business time (end not included).
-            DateTimeOffset? departureFrom = null;
-            DateTimeOffset? departureTo = null;
-            if (filter.DepartureYear.HasValue && filter.DepartureMonth.HasValue)
-            {
-                var firstDay = new DateTime(filter.DepartureYear.Value, filter.DepartureMonth.Value, 1);
-                departureFrom = _businessClock.FromBusinessTime(firstDay);
-                departureTo = _businessClock.FromBusinessTime(firstDay.AddMonths(1));
-            }
+            DateTimeOffset? departureFrom = filter.DepartureFrom is DateOnly from
+                ? _businessClock.FromBusinessTime(from.ToDateTime(TimeOnly.MinValue))
+                : null;
+            DateTimeOffset? departureTo = filter.DepartureTo is DateOnly to
+                ? _businessClock.FromBusinessTime(to.AddDays(1).ToDateTime(TimeOnly.MinValue))
+                : null;
 
-            // Business clock "now" for the agency, never the server's own zone.
+            // Business clock "now" for the agency
             var packages = await _packageRepository.GetClientListAsync(
                 _businessClock.Now, departureFrom, departureTo,
                 filter.MinPrice, filter.MaxPrice, cancellationToken);
@@ -63,17 +60,16 @@ namespace UmrahBookingSystem.Application.Services
             return Result<List<ClientPackageCardDto>>.Success(packages);
         }
 
+        // Values come from the URL, checking them all so no one can type anuthing.
         private static List<Error> ValidateClientFilter(ClientPackageFilterDto filter)
         {
             var errors = new List<Error>();
 
-            // Year and month only together
-            var hasYear = filter.DepartureYear.HasValue;
-            var hasMonth = filter.DepartureMonth.HasValue;
-            if (hasYear != hasMonth
-                || filter.DepartureYear is < 2000 or > 2100
-                || filter.DepartureMonth is < 1 or > 12)
-                errors.Add(PackageErrors.FilterMonthInvalid);
+            if (filter.DepartureFrom?.Year is < 2000 or > 2100
+                || filter.DepartureTo?.Year is < 2000 or > 2100)
+                errors.Add(PackageErrors.FilterDateInvalid);
+            else if (filter.DepartureFrom > filter.DepartureTo)
+                errors.Add(PackageErrors.FilterDateRangeInvalid);
 
             if (filter.MinPrice < 0 || filter.MaxPrice < 0)
                 errors.Add(PackageErrors.FilterPriceNegative);

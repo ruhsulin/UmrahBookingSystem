@@ -1,46 +1,92 @@
-﻿@model List<UmrahBookingSystem.Application.DTOs.Packages.ClientPackageCardDto>
+﻿@using System.Globalization
+@model UmrahBookingSystem.Web.ViewModels.Packages.PackageListViewModel
 @{
     ViewData["Title"] = "Umrah packages";
 }
 
 <h1 class="mb-4">Umrah packages</h1>
 
-@if (ViewData["Error"] is string error)
+@* GET form: the filter goes into the URL, so a link can be shared and F5 repeats nothing. *@
+<form method="get" asp-action="Index" class="row g-3 align-items-end mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <label for="departureFrom" class="form-label">Departing from</label>
+        <input type="date" id="departureFrom" name="departureFrom" class="form-control"
+               value="@Model.DepartureFrom?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label for="departureTo" class="form-label">Departing until</label>
+        <input type="date" id="departureTo" name="departureTo" class="form-control"
+               value="@Model.DepartureTo?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-sm-6 col-lg-2">
+        <label for="minPrice" class="form-label">Min price (€)</label>
+        <input type="number" id="minPrice" name="minPrice" class="form-control" min="0" step="0.01"
+               value="@Model.MinPrice?.ToString(CultureInfo.InvariantCulture)" />
+    </div>
+    <div class="col-sm-6 col-lg-2">
+        <label for="maxPrice" class="form-label">Max price (€)</label>
+        <input type="number" id="maxPrice" name="maxPrice" class="form-control" min="0" step="0.01"
+               value="@Model.MaxPrice?.ToString(CultureInfo.InvariantCulture)" />
+    </div>
+    <div class="col-lg-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        @if (Model.IsFiltered)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+@if (Model.Errors.Count > 0)
 {
-    <div class="alert alert-danger">@error</div>
+    <div class="alert alert-warning">
+        @foreach (var error in Model.Errors)
+        {
+            <div>@error</div>
+        }
+        <div class="mt-1">Showing all packages instead.</div>
+    </div>
 }
 
-@if (Model.Count == 0)
+@if (Model.Packages.Count == 0)
 {
-    <p class="text-muted">There are no upcoming packages right now. Please check again soon.</p>
+    if (Model.IsFiltered)
+    {
+        <p class="text-muted">No packages match your filters. <a asp-action="Index">Clear filters</a></p>
+    }
+    else
+    {
+        <p class="text-muted">There are no upcoming packages right now. Please check again soon.</p>
+    }
 }
 else
 {
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-        @foreach (var package in Model)
+        @foreach (var package in Model.Packages)
         {
             <div class="col">
                 <div class="card h-100">
                     <img src="@package.CoverImageUrl" class="card-img-top package-card-img" alt="Cover of @package.PackageName" />
                     <div class="card-body">
-                        <h5 class="card-title"><a asp-action="Details" asp-route-id="@package.Id" class="stretched-link text-decoration-none">@package.PackageName</a></h5>                        <p class="card-text mb-1">
-                        @package.DepartureAt.ToString("dd-MM-yyyy") – @package.ReturnAt.ToString("dd-MM-yyyy")
-                    </p>
-                    <p class="card-text text-muted mb-2">@package.TripNights nights</p>
-                    <p class="card-text fs-5 fw-bold mb-0">from € @package.LowestPrice.ToString("N2")</p>
-                </div>
-                <div class="card-footer">
-                    @if (package.IsFull)
-                    {
-                        <span class="badge bg-secondary">Sold out</span>
-                    }
-                    else
-                    {
-                        <span class="text-success">@package.AvailableSpots seats left</span>
-                    }
+                        <h5 class="card-title"><a asp-action="Details" asp-route-id="@package.Id" class="stretched-link text-decoration-none">@package.PackageName</a></h5>
+                        <p class="card-text mb-1">
+                            @package.DepartureAt.ToString("dd-MM-yyyy") – @package.ReturnAt.ToString("dd-MM-yyyy")
+                        </p>
+                        <p class="card-text text-muted mb-2">@package.TripNights nights</p>
+                        <p class="card-text fs-5 fw-bold mb-0">from € @package.LowestPrice.ToString("N2")</p>
+                    </div>
+                    <div class="card-footer">
+                        @if (package.IsFull)
+                        {
+                            <span class="badge bg-secondary">Sold out</span>
+                        }
+                        else
+                        {
+                            <span class="text-success">@package.AvailableSpots seats left</span>
+                        }
+                    </div>
                 </div>
             </div>
-        </div>
-    }
-</div>
+        }
+    </div>
 }
