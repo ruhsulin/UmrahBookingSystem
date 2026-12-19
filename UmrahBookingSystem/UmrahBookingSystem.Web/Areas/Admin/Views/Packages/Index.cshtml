@@ -1,4 +1,5 @@
-﻿@model IEnumerable<UmrahBookingSystem.Application.DTOs.Packages.PackageDto>
+﻿@using UmrahBookingSystem.Application.DTOs.Packages
+@model UmrahBookingSystem.Web.Areas.Admin.ViewModels.Packages.AdminPackageListViewModel
 
 @{
     ViewData["Title"] = "Packages";
@@ -10,14 +11,70 @@
     </a>
 </div>
 
-@if (ViewData["Error"] is string error)
+@* GET form: the filter goes into the URL, so F5 and the browser's Back button keep it. *@
+<form method="get" asp-action="Index" class="row g-3 align-items-end mb-4">
+    <div class="col-md-6 col-xl-3">
+        <label for="name" class="form-label">Package name</label>
+        <input type="text" id="name" name="name" class="form-control" maxlength="250"
+               value="@Model.Name" placeholder="e.g. Prill" />
+    </div>
+    <div class="col-md-3 col-xl-2">
+        <label for="departureFrom" class="form-label">Departing from</label>
+        <input type="date" id="departureFrom" name="departureFrom" class="form-control"
+               value="@Model.DepartureFrom?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-md-3 col-xl-2">
+        <label for="departureTo" class="form-label">Departing until</label>
+        <input type="date" id="departureTo" name="departureTo" class="form-control"
+               value="@Model.DepartureTo?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-md-4 col-xl-2">
+        <label for="status" class="form-label">Status</label>
+        @* Names as values, so the URL reads status=Upcoming, not status=1. *@
+        <select id="status" name="status" class="form-select">
+            <option value="All" selected="@(Model.Status == PackageStatusFilter.All)">All</option>
+            <option value="Upcoming" selected="@(Model.Status == PackageStatusFilter.Upcoming)">Upcoming</option>
+            <option value="Departed" selected="@(Model.Status == PackageStatusFilter.Departed)">Departed</option>
+        </select>
+    </div>
+    <div class="col-md-4 col-xl-1">
+        <div class="form-check mb-2">
+            @* Unchecked sends nothing, which binds to false. *@
+            <input type="checkbox" id="nightsMismatchOnly" name="nightsMismatchOnly" value="true"
+                   class="form-check-input" checked="@Model.NightsMismatchOnly" />
+            <label for="nightsMismatchOnly" class="form-check-label">Nights don't match</label>
+        </div>
+    </div>
+    <div class="col-md-4 col-xl-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        @if (Model.IsFiltered)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+@if (Model.Errors.Count > 0)
 {
-    <div class="alert alert-danger">@error</div>
+    <div class="alert alert-warning">
+        @foreach (var message in Model.Errors)
+        {
+            <div>@message</div>
+        }
+        <div class="mt-1">Showing all packages instead.</div>
+    </div>
 }
 
-@if (!Model.Any())
+@if (Model.Packages.Count == 0)
 {
-    <p class="text-muted">No packages yet.</p>
+    if (Model.IsFiltered)
+    {
+        <p class="text-muted">No packages match your filters. <a asp-action="Index">Clear filters</a></p>
+    }
+    else
+    {
+        <p class="text-muted">No packages yet.</p>
+    }
 }
 else
 {
@@ -34,7 +91,7 @@ else
             </tr>
         </thead>
         <tbody>
-            @foreach (var package in Model)
+            @foreach (var package in Model.Packages)
             {
                 <tr class="align-middle">
                     <td>
