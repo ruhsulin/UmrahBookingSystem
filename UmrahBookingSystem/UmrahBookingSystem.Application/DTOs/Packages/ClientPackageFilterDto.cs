@@ -1,6 +1,5 @@
 ﻿namespace UmrahBookingSystem.Application.DTOs.Packages
 {
-    // What the visitor chose above the package list. Null = not filtered.
     public class ClientPackageFilterDto
     {
         public int? DepartureYear { get; set; }

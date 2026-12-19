@@ -18,7 +18,8 @@ namespace UmrahBookingSystem.Web.Controllers
 
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            var result = await _packageService.GetClientListAsync(cancellationToken);
+            //var result = await _packageService.GetClientListAsync(cancellationToken);
+            var result = await _packageService.GetClientListAsync(new ClientPackageFilterDto(), cancellationToken);
             if (result.IsFailure)
             {
                 ViewData["Error"] = result.Errors[0].Message;

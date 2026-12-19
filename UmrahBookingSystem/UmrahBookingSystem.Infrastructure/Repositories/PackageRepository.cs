@@ -32,14 +32,28 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<List<ClientPackageCardDto>> GetClientListAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+        public async Task<List<ClientPackageCardDto>> GetClientListAsync(DateTimeOffset now, DateTimeOffset? departureFrom, DateTimeOffset? departureTo,
+                                                                         decimal? minPrice, decimal? maxPrice, CancellationToken cancellationToken = default)
         {
-            return await _dbSet
-                .Where(p => p.DepartureAt > now)          // until the plane departs
-                .Where(p => p.PackageRooms.Any())         // no price, can't be sold
-                                                          // hide broken packages. Same count as GetListAsync and ValidateAsync.
+            var query = _dbSet
+                .Where(p => p.DepartureAt > now)          
+                .Where(p => p.PackageRooms.Any())         
                 .Where(p => p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights)
-                         == EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date))
+                         == EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date));
+
+            if (departureFrom.HasValue)
+                query = query.Where(p => p.DepartureAt >= departureFrom.Value);
+
+            if (departureTo.HasValue)
+                query = query.Where(p => p.DepartureAt < departureTo.Value);   
+      
+            if (minPrice.HasValue)
+                query = query.Where(p => p.PackageRooms.Min(r => r.PricePerPerson) >= minPrice.Value);
+
+            if (maxPrice.HasValue)
+                query = query.Where(p => p.PackageRooms.Min(r => r.PricePerPerson) <= maxPrice.Value);
+
+            return await query
                 .OrderBy(p => p.DepartureAt)
                 .Select(p => new ClientPackageCardDto
                 {

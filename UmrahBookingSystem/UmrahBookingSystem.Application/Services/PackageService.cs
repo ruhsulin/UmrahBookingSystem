@@ -38,13 +38,50 @@ namespace UmrahBookingSystem.Application.Services
             return Result<List<PackageDto>>.Success(packages);
         }
 
-        public async Task<Result<List<ClientPackageCardDto>>> GetClientListAsync(CancellationToken cancellationToken = default)
+        public async Task<Result<List<ClientPackageCardDto>>> GetClientListAsync(
+            ClientPackageFilterDto filter, CancellationToken cancellationToken = default)
         {
+            var errors = ValidateClientFilter(filter);
+            if (errors.Count > 0)
+                return Result<List<ClientPackageCardDto>>.Failure(errors.ToArray());
+
+            // "March 2027" = from 1 March 00:00 to 1 April 00:00, business time (end not included).
+            DateTimeOffset? departureFrom = null;
+            DateTimeOffset? departureTo = null;
+            if (filter.DepartureYear.HasValue && filter.DepartureMonth.HasValue)
+            {
+                var firstDay = new DateTime(filter.DepartureYear.Value, filter.DepartureMonth.Value, 1);
+                departureFrom = _businessClock.FromBusinessTime(firstDay);
+                departureTo = _businessClock.FromBusinessTime(firstDay.AddMonths(1));
+            }
+
             // Business clock "now" for the agency, never the server's own zone.
-            var packages = await _packageRepository.GetClientListAsync(_businessClock.Now, cancellationToken);
+            var packages = await _packageRepository.GetClientListAsync(
+                _businessClock.Now, departureFrom, departureTo,
+                filter.MinPrice, filter.MaxPrice, cancellationToken);
+
             return Result<List<ClientPackageCardDto>>.Success(packages);
         }
 
+        private static List<Error> ValidateClientFilter(ClientPackageFilterDto filter)
+        {
+            var errors = new List<Error>();
+
+            // Year and month only together
+            var hasYear = filter.DepartureYear.HasValue;
+            var hasMonth = filter.DepartureMonth.HasValue;
+            if (hasYear != hasMonth
+                || filter.DepartureYear is < 2000 or > 2100
+                || filter.DepartureMonth is < 1 or > 12)
+                errors.Add(PackageErrors.FilterMonthInvalid);
+
+            if (filter.MinPrice < 0 || filter.MaxPrice < 0)
+                errors.Add(PackageErrors.FilterPriceNegative);
+            else if (filter.MinPrice > filter.MaxPrice)
+                errors.Add(PackageErrors.FilterPriceRangeInvalid);
+
+            return errors;
+        }
         public async Task<Result<UpdatePackageDto>> GetForEditAsync(int id, CancellationToken cancellationToken = default)
         {
             var package = await _packageRepository.GetForEditAsync(id, cancellationToken);
