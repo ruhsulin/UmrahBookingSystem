@@ -30,9 +30,63 @@ body {
   text-align: start;
 }
 
+:root {
+    --tp-green: #0b5d3b;
+    --tp-green-dark: #08422a;
+}
+
+.package-card .card-title a {
+    color: var(--tp-green);
+}
+
+    .package-card .card-title a:hover {
+        color: var(--tp-green-dark);
+        text-decoration: underline;
+    }
+
 /* Package cards: flyers are tall portraits; show the top part only. */
 .package-card-img {
     height: 360px;
     object-fit: contain;
     background-color: #f8f9fa;
+}
+
+
+
+.package-facts dt {
+    font-weight: 700;
+    color: #212529;
+}
+
+    .package-facts dd {
+        margin-bottom: 8px;
+    }
+
+.package-stars {
+    color: #f5a623;
+    letter-spacing: 1px;
+}
+
+.package-month-badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    background-color: rgba(0, 0, 0, 0.7);
+    font-weight: 500;
+}
+
+/*Client side - card foot detaisl: sold out/X seat left*/
+.package-card .card-footer {
+    height: 3.25rem; /* same footer on every card */
+    display: flex;
+    align-items: center; /* text or badge centered vertically */
+}
+
+/*Sold out badge in the footer card of package list in client side*/
+.package-sold-out {
+    background-color: #c2570c;
+    padding: 0.8em 1em; /* Bootstrap's badge default is 0.35em 0.65em */
+    font-size: 1rem;
+    width: 100%;
+    text-align: center;
 }

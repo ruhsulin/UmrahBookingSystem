@@ -18,14 +18,14 @@ a client's database must never start with data to delete.
 
 ## Demo data entered by hand
 - **Services (6):** Flight Ticket, Visa, Transport in Saudi Arabia, Meals, Guide, Zemzem
-- **Hotels (3):** Nawazi Towers (Mecca, 3★), Anjum (Mecca, 5★), Jawharat Al Rasheed (Medina, 3★), each with images
-- **Activities (3):** Mount Uhud (Medina), Quba Mosque (Medina), Jabal al-Nour (Mecca), each with one image
+- **Hotels (3):** Nawazi Towers (Makkah, 3★), Anjum (Makkah, 5★), Jawharat Al Rasheed (Medina, 3★), each with images
+- **Activities (3):** Mount Uhud (Medina), Quba Mosque (Medina), Jabal al-Nour (Makkah), each with one image
 
 | Package | Departure | Return (Saudi time) | Stays | Capacity | Double / Triple / Quad | Infant | Services | Activities |
 |---|---|---|---|---|---|---|---|---|
-| Umreja e Shkurtit | 10-02-2027 17:45, Tirana | 20-02-2027 02:45 | Medina 4 → Mecca 6 | 35 | 1,650 / 1,450 / 1,350 | 450 | all 6 | all 3 |
-| Umreja e Marsit | 25-02-2027 09:00, Prishtina | 11-03-2027 21:00 | Mecca 9 → Medina 5 | 45 | 1,550 / 1,390 / 1,290 | 450 | all 6 | all 3 |
-| Umreja e Prillit | 08-04-2027 17:45, Tirana | 16-04-2027 02:45 | Medina 3 → Mecca 5 | 30 | 1,250 / 1,120 / 1,050 | 400 | all except Guide | none |
+| Umreja e Shkurtit | 10-02-2027 17:45, Tirana | 20-02-2027 02:45 | Medina 4 → Makkah 6 | 35 | 1,650 / 1,450 / 1,350 | 450 | all 6 | all 3 |
+| Umreja e Marsit | 25-02-2027 09:00, Prishtina | 11-03-2027 21:00 | Makkah 9 → Medina 5 | 45 | 1,550 / 1,390 / 1,290 | 450 | all 6 | all 3 |
+| Umreja e Prillit | 08-04-2027 17:45, Tirana | 16-04-2027 02:45 | Medina 3 → Makkah 5 | 30 | 1,250 / 1,120 / 1,050 | 400 | all except Guide | none |
 
 Each package has a flyer image that shows the same dates, stays and prices.
 When a price or date changes, the flyer must be replaced too.

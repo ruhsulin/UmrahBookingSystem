@@ -87,7 +87,20 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                     LowestPrice = p.PackageRooms.Min(r => r.PricePerPerson),
                     AvailableSpots = p.AvailableSpots,
                     HotelNights = p.PackageHotels.Where(h => !h.Hotel.IsDeleted).Sum(h => h.Nights),
-                    TripNights = EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date)
+                    TripNights = EF.Functions.DateDiffDay(p.DepartureAt.Date, p.ReturnAt.Date),
+                    DepartureAirport = p.DepartureAirport,
+                    Stays = p.PackageHotels
+                .Where(h => !h.Hotel.IsDeleted)
+                .OrderBy(h => h.StayOrder)
+                .Select(h => new ClientPackageStayDto
+                 {
+                    CityName = h.Hotel.Location.City.CityName,
+                    HotelName = h.Hotel.HotelName,
+                    Stars = h.Hotel.Stars,
+                    Nights = h.Nights
+                 })
+                 .ToList()
+
                 })
                 .ToListAsync(cancellationToken);
         }
