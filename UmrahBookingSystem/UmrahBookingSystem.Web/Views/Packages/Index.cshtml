@@ -65,20 +65,52 @@ else
         @foreach (var package in Model.Packages)
         {
             <div class="col">
-                <div class="card h-100">
-                    <img src="@package.CoverImageUrl" class="card-img-top package-card-img" alt="Cover of @package.PackageName" />
-                    <div class="card-body">
-                        <h5 class="card-title"><a asp-action="Details" asp-route-id="@package.Id" class="stretched-link text-decoration-none">@package.PackageName</a></h5>
-                        <p class="card-text mb-1">
-                            @package.DepartureAt.ToString("dd-MM-yyyy") – @package.ReturnAt.ToString("dd-MM-yyyy")
-                        </p>
-                        <p class="card-text text-muted mb-2">@package.TripNights nights</p>
-                        <p class="card-text fs-5 fw-bold mb-0">from € @package.LowestPrice.ToString("N2")</p>
+                <div class="card h-100 package-card">
+                    <div class="position-relative">
+                        <img src="@package.CoverImageUrl" class="card-img-top package-card-img" alt="Cover of @package.PackageName" />
+                        <span class="badge package-month-badge">@package.DepartureAt.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</span>
                     </div>
-                    <div class="card-footer">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">
+                            <a asp-action="Details" asp-route-id="@package.Id" class="stretched-link text-decoration-none">@package.PackageName</a>
+                        </h5>
+                        <dl class="row package-facts mb-0">
+                            <dt class="col-3">Date</dt>
+                            <dd class="col-9">
+                                @package.DepartureAt.ToString("ddd dd-MM-yyyy", CultureInfo.InvariantCulture) –
+                                @package.ReturnAt.ToString("ddd dd-MM-yyyy", CultureInfo.InvariantCulture)
+                                <div class="text-muted small">@package.TripNights nights</div>
+                            </dd>
+
+                            <dt class="col-3">Airport</dt>
+                            <dd class="col-9">@package.DepartureAirport</dd>
+
+                            <dt class="col-3">Hotels</dt>
+                            <dd class="col-9">
+                                @foreach (var stay in package.Stays)
+                                {
+                                    <div class="mb-1">
+                                        @stay.CityName, @stay.Nights nights
+                                        <div class="text-muted small">@stay.HotelName <span class="package-stars">@(new string('★', stay.Stars))</span></div>
+                                    </div>
+                                }
+                            </dd>
+
+                            <dt class="col-3">Price</dt>
+                            <dd class="col-9 mb-0">
+                                from <span class="fs-5 fw-bold">€@package.LowestPrice.ToString("#,0.##", CultureInfo.InvariantCulture)</span>
+                                <span class="text-muted small">per person</span>
+                            </dd>
+                        </dl>
+                    </div>
+                    <div class="card-footer bg-transparent">
                         @if (package.IsFull)
                         {
                             <span class="badge bg-secondary">Sold out</span>
+                        }
+                        else if (package.IsLowOnSeats)
+                        {
+                            <span class="text-danger fw-semibold">Only @package.AvailableSpots seats left</span>
                         }
                         else
                         {
