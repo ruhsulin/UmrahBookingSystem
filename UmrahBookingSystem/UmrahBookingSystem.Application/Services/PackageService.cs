@@ -32,32 +32,66 @@ namespace UmrahBookingSystem.Application.Services
             _businessClock = businessClock;
         }
 
-        public async Task<Result<List<PackageDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<Result<List<PackageDto>>> GetAdminListAsync(AdminPackageFilterDto filter, CancellationToken cancellationToken = default)
         {
-            var packages = await _packageRepository.GetListAsync(cancellationToken);
+            var errors = new List<Error>();
+            ValidateDepartureRange(filter.DepartureFrom, filter.DepartureTo, errors);
+            if (!Enum.IsDefined(filter.Status))
+                errors.Add(PackageErrors.FilterStatusInvalid);
+            if (errors.Count > 0)
+                return Result<List<PackageDto>>.Failure(errors.ToArray());
+
+            var (departureFrom, departureTo) = ToDepartureRange(filter.DepartureFrom, filter.DepartureTo);
+            var name = string.IsNullOrWhiteSpace(filter.Name) ? null : filter.Name.Trim();
+
+            var packages = await _packageRepository.GetAdminListAsync(
+                _businessClock.Now, name, departureFrom, departureTo,
+                filter.Status, filter.NightsMismatchOnly, cancellationToken);
+
             return Result<List<PackageDto>>.Success(packages);
         }
 
-        public async Task<Result<List<ClientPackageCardDto>>> GetClientListAsync(
-            ClientPackageFilterDto filter, CancellationToken cancellationToken = default)
+        public async Task<Result<List<ClientPackageCardDto>>> GetClientListAsync(ClientPackageFilterDto filter, CancellationToken cancellationToken = default)
         {
-            var errors = ValidateClientFilter(filter);
+            var errors = new List<Error>();
+            ValidateDepartureRange(filter.DepartureFrom, filter.DepartureTo, errors);
+            if (filter.MinPrice < 0 || filter.MaxPrice < 0)
+                errors.Add(PackageErrors.FilterPriceNegative);
+            else if (filter.MinPrice > filter.MaxPrice)
+                errors.Add(PackageErrors.FilterPriceRangeInvalid);
             if (errors.Count > 0)
                 return Result<List<ClientPackageCardDto>>.Failure(errors.ToArray());
 
-            DateTimeOffset? departureFrom = filter.DepartureFrom is DateOnly from
-                ? _businessClock.FromBusinessTime(from.ToDateTime(TimeOnly.MinValue))
-                : null;
-            DateTimeOffset? departureTo = filter.DepartureTo is DateOnly to
-                ? _businessClock.FromBusinessTime(to.AddDays(1).ToDateTime(TimeOnly.MinValue))
-                : null;
+            var (departureFrom, departureTo) = ToDepartureRange(filter.DepartureFrom, filter.DepartureTo);
 
-            // Business clock "now" for the agency
+            // Business clock "now" for the agency.
             var packages = await _packageRepository.GetClientListAsync(
                 _businessClock.Now, departureFrom, departureTo,
                 filter.MinPrice, filter.MaxPrice, cancellationToken);
 
             return Result<List<ClientPackageCardDto>>.Success(packages);
+        }
+
+        // Dates come from the URL, so anyone can type anything. 
+        private static void ValidateDepartureRange(DateOnly? from, DateOnly? to, List<Error> errors)
+        {
+            // Limits  protect AddDays(1): 31-12-9999 + 1 day would throw (500).
+            if (from?.Year is < 2000 or > 2100 || to?.Year is < 2000 or > 2100)
+                errors.Add(PackageErrors.FilterDateInvalid);
+            else if (from > to)
+                errors.Add(PackageErrors.FilterDateRangeInvalid);
+        }
+
+        // Days become moments on the business clock. 
+        private (DateTimeOffset? From, DateTimeOffset? To) ToDepartureRange(DateOnly? from, DateOnly? to)
+        {
+            DateTimeOffset? start = from is DateOnly f
+                ? _businessClock.FromBusinessTime(f.ToDateTime(TimeOnly.MinValue))
+                : null;
+            DateTimeOffset? end = to is DateOnly t
+                ? _businessClock.FromBusinessTime(t.AddDays(1).ToDateTime(TimeOnly.MinValue))
+                : null;
+            return (start, end);
         }
 
         // Values come from the URL, checking them all so no one can type anuthing.

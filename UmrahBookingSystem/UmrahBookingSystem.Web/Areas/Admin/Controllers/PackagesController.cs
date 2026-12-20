@@ -32,16 +32,49 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
             _activityService = activityService;
         }
 
-        public async Task<IActionResult> Index(CancellationToken cancellationToken)
+        public async Task<IActionResult> Index(string? name, DateOnly? departureFrom, DateOnly? departureTo,
+                                               PackageStatusFilter status, bool nightsMismatchOnly, 
+                                               CancellationToken cancellationToken)
         {
-            var result = await _packageService.GetAllAsync(cancellationToken);
-            if (result.IsFailure)
+            var model = new AdminPackageListViewModel
             {
-                ViewData["Error"] = result.Errors[0].Message;
-                return View(new List<PackageDto>());
+                Name = name,
+                DepartureFrom = departureFrom,
+                DepartureTo = departureTo,
+                Status = status,
+                NightsMismatchOnly = nightsMismatchOnly
+            };
+
+            // "abc" typed into the URL doesn't bind to a date or a status.
+            if (!ModelState.IsValid)
+                model.Errors.Add("Enter valid filter values.");
+
+            if (model.Errors.Count == 0)
+            {
+                var filter = new AdminPackageFilterDto
+                {
+                    Name = name,
+                    DepartureFrom = departureFrom,
+                    DepartureTo = departureTo,
+                    Status = status,
+                    NightsMismatchOnly = nightsMismatchOnly
+                };
+
+                var result = await _packageService.GetAdminListAsync(filter, cancellationToken);
+                if (result.IsSuccess)
+                {
+                    model.Packages = result.Value!;
+                    return View(model);
+                }
+                model.Errors.AddRange(result.Errors.Select(e => e.Message));
             }
 
-            return View(result.Value);
+            // A wrong filter: show the message and every package.
+            var all = await _packageService.GetAdminListAsync(new AdminPackageFilterDto(), cancellationToken);
+            if (all.IsSuccess)
+                model.Packages = all.Value!;
+
+            return View(model);
         }
 
         [HttpGet]

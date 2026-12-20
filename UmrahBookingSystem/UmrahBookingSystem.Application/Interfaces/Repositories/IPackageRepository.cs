@@ -6,11 +6,12 @@ namespace UmrahBookingSystem.Application.Interfaces.Repositories
 {
     public interface IPackageRepository : IGenericRepository<Package, int>
     {
-        // Select projection: only what the list shows; LowestPrice is MIN() in SQL.
-        Task<List<PackageDto>> GetListAsync(CancellationToken cancellationToken = default);
+        // Admin list, with the admin's filters (null / All / false = not filtered).
+        Task<List<PackageDto>> GetAdminListAsync(DateTimeOffset now, string? name, DateTimeOffset? departureFrom,
+                                                 DateTimeOffset? departureTo, PackageStatusFilter status, bool nightsMismatchOnly,
+                                                 CancellationToken cancellationToken = default);
 
-        // Public list: upcoming, priced, nights match, plus the visitor's filters (null = not filtered).
-        // "now" and the departure range come from the service (business clock).
+        // Public list: upcoming, priced, nights match, plus the visitor's filters (null = not filtered)
         Task<List<ClientPackageCardDto>> GetClientListAsync( DateTimeOffset now, DateTimeOffset? departureFrom, DateTimeOffset? departureTo,
                                                              decimal? minPrice, decimal? maxPrice, CancellationToken cancellationToken = default);
 
