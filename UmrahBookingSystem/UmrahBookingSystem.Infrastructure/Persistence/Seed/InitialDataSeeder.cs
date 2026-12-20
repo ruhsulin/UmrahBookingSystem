@@ -60,7 +60,7 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Seed
                 ["Kosovo"] = new[] { "Pristina", "Prizren" },
                 ["Albania"] = new[] { "Tirana", "Durrës" },
                 ["Macedonia"] = new[] { "Skopje", "Tetovo" },
-                ["Saudi Arabia"] = new[] { "Mecca", "Medina" }
+                ["Saudi Arabia"] = new[] { "Makkah", "Medina" }
             };
 
             foreach (var (countryName, cityNames) in citiesByCountry)
