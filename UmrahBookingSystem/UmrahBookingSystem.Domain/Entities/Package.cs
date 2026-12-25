@@ -21,6 +21,7 @@ namespace UmrahBookingSystem.Domain.Entities
         public string ReturnFlightNumber { get; set; } = null!;
         public decimal? InfantPrice { get; set; }
         public int AvailableSpots { get; set; }
+        public int Version { get; set; }   // raised by every admin save, never by a booking
 
         public ICollection<PackageRoom> PackageRooms { get; set; } = new List<PackageRoom>();
         public ICollection<PackageService> PackageServices { get; set; } = new List<PackageService>();
