@@ -199,9 +199,14 @@ namespace UmrahBookingSystem.Application.Services
             if (package is null)
                 return Result<int>.Failure(PackageErrors.NotFound);
 
-            //  Capacity can't go below booked seats.
+            // The form was opened on an older version whileanother admin saved in between.
+            if (package.Version != dto.Version)
+                return Result<int>.Failure(PackageErrors.ChangedByAnotherAdmin);
+
+            // Capacity can't go below booked seats.
+            var newCapacity = dto.MaxPassenger!.Value;
             var bookedSeats = package.MaxPassenger - package.AvailableSpots;
-            if (dto.MaxPassenger!.Value < bookedSeats)
+            if (newCapacity < bookedSeats)
                 return Result<int>.Failure(PackageErrors.MaxPassengerBelowBooked(bookedSeats));
 
             string? newCoverUrl = null;
@@ -215,7 +220,8 @@ namespace UmrahBookingSystem.Application.Services
             }
             var oldCoverUrl = package.CoverImageUrl;
 
-            package.AvailableSpots += dto.MaxPassenger.Value - package.MaxPassenger;
+            // Raised on every save
+            package.Version++;
             ApplyFields(package, dto);
             if (newCoverUrl is not null)
                 package.CoverImageUrl = newCoverUrl;
@@ -229,11 +235,15 @@ namespace UmrahBookingSystem.Application.Services
             {
                 await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
-                // Save 1: everything, with kept hotels parked at order + 100 (decision 8).
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-                // Save 2: final stay orders and the new hotels. A unique index is checked per statement,
-                // so a direct swap (1↔2) would break IX_PackageHotels_PackageId_StayOrder (UBS-112).
+                if (newCapacity != package.MaxPassenger
+                    && !await _packageRepository.ChangeCapacityAsync(package.Id, newCapacity, cancellationToken))
+                {
+                    await DeleteFileAsync(newCoverUrl);
+                    return Result<int>.Failure(PackageErrors.SeatsSoldMeanwhile);
+                }
+
                 foreach (var (row, order) in finalOrders)
                     row.StayOrder = order;
                 foreach (var row in newHotels)
@@ -241,6 +251,12 @@ namespace UmrahBookingSystem.Application.Services
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
 
                 await transaction.CommitAsync(cancellationToken);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                // Another admin saved between our load and our save.
+                await DeleteFileAsync(newCoverUrl);
+                return Result<int>.Failure(PackageErrors.ChangedByAnotherAdmin);
             }
             catch (UniqueConstraintException)
             {
@@ -254,13 +270,12 @@ namespace UmrahBookingSystem.Application.Services
                 throw;
             }
 
-            // Only after the commit: a failed save must keep the old cover (DB first, files after, UBS-58).
             if (newCoverUrl is not null)
                 await DeleteFileAsync(oldCoverUrl);
 
             return Result<int>.Success(package.Id);
         }
-
+      
         public async Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default)
         {
             var package = await _packageRepository.GetForEditAsync(id, cancellationToken);
@@ -273,7 +288,14 @@ namespace UmrahBookingSystem.Application.Services
             var coverUrl = package.CoverImageUrl;
 
             _packageRepository.DeleteWithDetails(package);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result<int>.Failure(PackageErrors.ChangedByAnotherAdmin);
+            }
 
             await DeleteFileAsync(coverUrl);
 
@@ -299,6 +321,7 @@ namespace UmrahBookingSystem.Application.Services
             {
                 CoverImageUrl = saved.Value!,
                 // free seats start equal to capacity.
+                MaxPassenger = dto.MaxPassenger!.Value,
                 AvailableSpots = dto.MaxPassenger!.Value,
                 PackageRooms = dto.Rooms
                     .Where(r => r.PricePerPerson is not null)
@@ -338,7 +361,6 @@ namespace UmrahBookingSystem.Application.Services
             package.DepartureAirport = input.DepartureAirport.Trim();
             package.ArrivalAirport = input.ArrivalAirport.Trim();
             package.TransitAirport = string.IsNullOrWhiteSpace(input.TransitAirport) ? null : input.TransitAirport.Trim();
-            package.MaxPassenger = input.MaxPassenger!.Value;
             package.BaggageAllowance = input.BaggageAllowance!.Value;
             package.InfantPrice = input.InfantPrice!.Value;
         }
