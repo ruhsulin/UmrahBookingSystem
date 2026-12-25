@@ -26,6 +26,12 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
             {
                 return await _dbContext.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                // No row had the old Version anymore: someone else saved first.
+                throw new ConcurrencyConflictException(ex);
+            }
+
             catch (DbUpdateException ex) when (ex.InnerException is SqlException
             { Number: UniqueIndexViolation or UniqueConstraintViolation })
             {

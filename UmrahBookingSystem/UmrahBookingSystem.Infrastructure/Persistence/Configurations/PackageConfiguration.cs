@@ -10,7 +10,9 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
         {
             base.Configure(builder);
 
-            builder.ToTable("Packages");
+            // Last line of defence: free seats can never be below 0 or above the capacity.
+            builder.ToTable("Packages", t => t.HasCheckConstraint(
+                "CK_Packages_AvailableSpots", "[AvailableSpots] BETWEEN 0 AND [MaxPassenger]"));
 
             builder.HasKey(p => p.Id);
 
@@ -64,6 +66,10 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
 
             builder.Property(p => p.AvailableSpots)
                 .IsRequired();
+
+            builder.Property(p => p.Version)
+                .IsRequired()
+                .IsConcurrencyToken();
 
             builder.Property(p => p.InfantPrice)
                 .IsRequired(false)

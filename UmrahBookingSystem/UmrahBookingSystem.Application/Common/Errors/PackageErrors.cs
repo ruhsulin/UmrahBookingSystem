@@ -77,6 +77,20 @@ namespace UmrahBookingSystem.Application.Common.Errors
         public static readonly Error DuplicateLink =
             new("Package.DuplicateLink",
                 "The package was changed at the same time by someone else. Reload the page and try again.");
+
+        public static readonly Error ChangedByAnotherAdmin =
+            new("Package.ChangedByAnotherAdmin",
+                "Another admin changed this package " +
+                "while you were editing it. " +
+                "Open it again from the package list " +
+                "and redo your change.");
+
+        public static readonly Error SeatsSoldMeanwhile =
+            new("Package.SeatsSoldMeanwhile",
+                "Seats were sold while you were saving. " +
+                "Open the package again from the list " +
+                "and check the capacity.");
+
         public static readonly Error HasBookings =
             new("Package.HasBookings", "This package has bookings and cannot be deleted.");
 

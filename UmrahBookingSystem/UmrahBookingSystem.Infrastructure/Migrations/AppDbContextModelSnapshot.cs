@@ -861,6 +861,10 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedBy");
@@ -869,7 +873,10 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.HasIndex("UpdatedBy");
 
-                    b.ToTable("Packages", (string)null);
+                    b.ToTable("Packages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Packages_AvailableSpots", "[AvailableSpots] BETWEEN 0 AND [MaxPassenger]");
+                        });
                 });
 
             modelBuilder.Entity("UmrahBookingSystem.Domain.Entities.PackageActivity", b =>
