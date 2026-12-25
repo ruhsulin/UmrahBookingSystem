@@ -121,6 +121,7 @@ namespace UmrahBookingSystem.Application.Services
             var dto = new UpdatePackageDto
             {
                 Id = package.Id,
+                Version = package.Version,
                 PackageName = package.PackageName,
                 Description = package.Description,
                 CurrentCoverImageUrl = package.CoverImageUrl,

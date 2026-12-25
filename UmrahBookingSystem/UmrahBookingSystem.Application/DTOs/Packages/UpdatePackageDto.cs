@@ -5,6 +5,7 @@ namespace UmrahBookingSystem.Application.DTOs.Packages
     public class UpdatePackageDto : IPackageInput
     {
         public int Id { get; set; }
+        public int Version { get; set; }   // the version the admin opened
         public string PackageName { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string CurrentCoverImageUrl { get; set; } = string.Empty;
