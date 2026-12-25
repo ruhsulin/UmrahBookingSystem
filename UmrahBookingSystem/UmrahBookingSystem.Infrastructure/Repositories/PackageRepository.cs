@@ -177,6 +177,20 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                 .AnyAsync(b => b.PackageId == packageId, cancellationToken);
         }
 
+        // Check and change in one statement SQL Server counts from the seats that are free at this moment, not from what we loaded earlier.
+        public async Task<bool> ChangeCapacityAsync(int packageId, int newCapacity, CancellationToken cancellationToken = default)
+        {
+            var updated = await _dbSet
+                .Where(p => p.Id == packageId
+                         && p.AvailableSpots + newCapacity - p.MaxPassenger >= 0)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.AvailableSpots, p => p.AvailableSpots + newCapacity - p.MaxPassenger)
+                    .SetProperty(p => p.MaxPassenger, newCapacity),
+                    cancellationToken);
+
+            return updated == 1;
+        }
+
         public async Task<bool> AllExistAsync<TEntity>(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
             where TEntity : class, IEntity<int>
         {

@@ -23,6 +23,10 @@ namespace UmrahBookingSystem.Application.Interfaces.Repositories
 
         Task<bool> HasBookingsAsync(int packageId, CancellationToken cancellationToken = default);
 
+        // Free seats move by the same difference as the capacity.
+        // False when seats that are already sold would disappear.
+        Task<bool> ChangeCapacityAsync(int packageId, int newCapacity, CancellationToken cancellationToken = default);
+
         // True when every id belongs to an existing, not soft-deleted row.
         Task<bool> AllExistAsync<TEntity>(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
             where TEntity : class, IEntity<int>;
