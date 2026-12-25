@@ -162,6 +162,7 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
             var model = new EditPackageViewModel
             {
                 Id = dto.Id,
+                Version = dto.Version,
                 PackageName = dto.PackageName,
                 Description = dto.Description,
                 CurrentCoverImageUrl = dto.CurrentCoverImageUrl,
@@ -200,6 +201,7 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
             var dto = new UpdatePackageDto
             {
                 Id = model.Id,
+                Version = model.Version,
                 PackageName = model.PackageName,
                 Description = model.Description,
                 NewCoverImage = ToUploadDto(model.NewCoverImage),
@@ -244,7 +246,6 @@ namespace UmrahBookingSystem.Web.Areas.Admin.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-
 
         [HttpGet]
         public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)

@@ -7,6 +7,7 @@ namespace UmrahBookingSystem.Web.Areas.Admin.ViewModels.Packages
     public class EditPackageViewModel
     {
         public int Id { get; set; }
+        public int Version { get; set; }
         public string PackageName { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string CurrentCoverImageUrl { get; set; } = string.Empty;
