@@ -31,3 +31,6 @@ jobs:
 
       - name: Build
         run: dotnet build UmrahBookingSystem/UmrahBookingSystem.slnx --no-restore
+
+      - name: Test
+        run: dotnet test UmrahBookingSystem/UmrahBookingSystem.slnx --no-build
