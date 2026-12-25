@@ -5,6 +5,7 @@
     <File Path="docs/schema-validation.md" />
     <File Path="docs/time-zone-rules.md" />
   </Folder>
+  <Project Path="UmrahBookingSystem.Application.Tests/UmrahBookingSystem.Application.Tests.csproj" />
   <Project Path="UmrahBookingSystem.Application/UmrahBookingSystem.Application.csproj" />
   <Project Path="UmrahBookingSystem.Domain/UmrahBookingSystem.Domain.csproj" />
   <Project Path="UmrahBookingSystem.Infrastructure/UmrahBookingSystem.Infrastructure.csproj" />
