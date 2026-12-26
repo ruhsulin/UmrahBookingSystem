@@ -16,8 +16,9 @@ namespace UmrahBookingSystem.Application.Interfaces.Repositories
         // Marks one hold Expired and gives its seats back. False when it was no longer Pending.
         Task<bool> ReleaseHoldAsync(int bookingId, CancellationToken cancellationToken = default);
 
-        Task<Booking?> GetByIdempotencyKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken = default);
-
+        // Only the client's own booking.
+        Task<Booking?> GetByIdempotencyKeyAsync(string userId, Guid idempotencyKey, CancellationToken cancellationToken = default);
+       
         Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default);
     }
 }

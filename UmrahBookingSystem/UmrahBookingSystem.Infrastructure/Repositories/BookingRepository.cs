@@ -63,9 +63,9 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
             return true;
         }
 
-        public Task<Booking?> GetByIdempotencyKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken = default)
-            => _dbSet.AsNoTracking().FirstOrDefaultAsync(b => b.IdempotencyKey == idempotencyKey, cancellationToken);
-
+        public Task<Booking?> GetByIdempotencyKeyAsync(string userId, Guid idempotencyKey, CancellationToken cancellationToken = default)
+            => _dbSet.AsNoTracking().FirstOrDefaultAsync(
+                b => b.UserId == userId && b.IdempotencyKey == idempotencyKey, cancellationToken);
         public Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default)
             => _dbSet.AnyAsync(b => b.UserId == userId && b.Status == BookingStatus.Pending, cancellationToken);
 

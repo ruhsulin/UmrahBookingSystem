@@ -25,8 +25,7 @@ namespace UmrahBookingSystem.Application.Tests.Fakes
         public Task<Dictionary<RoomType, int>> GetPackageRoomIdsAsync(int packageId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<bool> TakeSeatsAsync(int packageId, int seatCount, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task ReleaseExpiredHoldsAsync(int packageId, string userId, DateTimeOffset now, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<Booking?> GetByIdempotencyKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<Booking?> GetByIdempotencyKeyAsync(string userId, Guid idempotencyKey, CancellationToken cancellationToken = default) => throw new NotImplementedException(); public Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<Booking?> GetByIdAsync(int id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IEnumerable<Booking>?> GetAllAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IEnumerable<Booking>> FindAsync(Expression<Func<Booking, bool>> predicate, CancellationToken cancellationToken = default) => throw new NotImplementedException();
