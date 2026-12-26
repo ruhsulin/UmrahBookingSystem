@@ -53,7 +53,8 @@ namespace UmrahBookingSystem.Application.Tests.Fakes
     {
         public bool AnotherAdminSavesFirst { get; set; }
         public int SaveCount { get; private set; }
-        public bool Committed { get; private set; }
+        public int CommitCount { get; private set; }
+        public bool Committed => CommitCount > 0;
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
@@ -71,7 +72,7 @@ namespace UmrahBookingSystem.Application.Tests.Fakes
         {
             public Task CommitAsync(CancellationToken cancellationToken = default)
             {
-                owner.Committed = true;
+                owner.CommitCount++;
                 return Task.CompletedTask;
             }
 
