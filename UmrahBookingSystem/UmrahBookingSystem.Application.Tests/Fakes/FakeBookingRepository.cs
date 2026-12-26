@@ -5,11 +5,16 @@ using UmrahBookingSystem.Domain.Enums;
 
 namespace UmrahBookingSystem.Application.Tests.Fakes
 {
+    // Bookings in memory instead of a database.
     public class FakeBookingRepository : IBookingRepository
     {
+        // For the release tests: which holds are expired, which one fails, which one is already paid.
         public List<int> ExpiredIds { get; } = new();
         public int? FailingId { get; set; }
         public int? AlreadyPaidId { get; set; }
+
+        // For the double-click tests: bookings that already exist.
+        public List<Booking> Saved { get; } = new();
 
         public Task<List<int>> GetExpiredHoldIdsAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
             => Task.FromResult(ExpiredIds.ToList());
@@ -22,10 +27,18 @@ namespace UmrahBookingSystem.Application.Tests.Fakes
             return Task.FromResult(bookingId != AlreadyPaidId);
         }
 
+        public Task<Booking?> GetByIdempotencyKeyAsync(string userId, Guid idempotencyKey, CancellationToken cancellationToken = default)
+            => Task.FromResult(Saved.FirstOrDefault(b => b.UserId == userId && b.IdempotencyKey == idempotencyKey));
+
+        public Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default)
+            => Task.FromResult(Saved.Any(b => b.UserId == userId && b.Status == BookingStatus.Pending));
+
+        public Task ReleaseExpiredHoldsAsync(int packageId, string userId, DateTimeOffset now, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        // Not used by these tests.
         public Task<Dictionary<RoomType, int>> GetPackageRoomIdsAsync(int packageId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<bool> TakeSeatsAsync(int packageId, int seatCount, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task ReleaseExpiredHoldsAsync(int packageId, string userId, DateTimeOffset now, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<Booking?> GetByIdempotencyKeyAsync(string userId, Guid idempotencyKey, CancellationToken cancellationToken = default) => throw new NotImplementedException(); public Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<Booking?> GetByIdAsync(int id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IEnumerable<Booking>?> GetAllAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IEnumerable<Booking>> FindAsync(Expression<Func<Booking, bool>> predicate, CancellationToken cancellationToken = default) => throw new NotImplementedException();
