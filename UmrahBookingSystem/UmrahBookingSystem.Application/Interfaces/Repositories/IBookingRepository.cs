@@ -10,6 +10,12 @@ namespace UmrahBookingSystem.Application.Interfaces.Repositories
 
         Task ReleaseExpiredHoldsAsync(int packageId, string userId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
+        // All holds whose 10 minutes are over, for every package.
+        Task<List<int>> GetExpiredHoldIdsAsync(DateTimeOffset now, CancellationToken cancellationToken = default);
+
+        // Marks one hold Expired and gives its seats back. False when it was no longer Pending.
+        Task<bool> ReleaseHoldAsync(int bookingId, CancellationToken cancellationToken = default);
+
         Task<Booking?> GetByIdempotencyKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken = default);
 
         Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default);

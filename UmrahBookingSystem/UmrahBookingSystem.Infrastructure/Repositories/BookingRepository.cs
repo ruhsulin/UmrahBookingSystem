@@ -21,26 +21,46 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
             return updated == 1;
         }
 
+        // When a client books: only this package's holds and the client's own.
         public async Task ReleaseExpiredHoldsAsync(int packageId, string userId, DateTimeOffset now, CancellationToken cancellationToken = default)
         {
-            var expired = await _dbSet.AsNoTracking()
+            var expiredIds = await _dbSet
                 .Where(b => b.Status == BookingStatus.Pending && b.HoldExpiresAt <= now
                          && (b.PackageId == packageId || b.UserId == userId))
-                .Select(b => new { b.Id, b.PackageId, b.SeatCount })
+                .Select(b => b.Id)
                 .ToListAsync(cancellationToken);
 
-            foreach (var hold in expired)
-            {
-                var marked = await _dbSet
-                    .Where(b => b.Id == hold.Id && b.Status == BookingStatus.Pending)
-                    .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, BookingStatus.Expired), cancellationToken);
+            foreach (var id in expiredIds)
+                await ReleaseHoldAsync(id, cancellationToken);
+        }
 
-                if (marked == 1)
-                    await _dbContext.Packages
-                        .Where(p => p.Id == hold.PackageId)
-                        .ExecuteUpdateAsync(s => s.SetProperty(p => p.AvailableSpots, p => p.AvailableSpots + hold.SeatCount),
-                            cancellationToken);
-            }
+        public Task<List<int>> GetExpiredHoldIdsAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+            => _dbSet
+                .Where(b => b.Status == BookingStatus.Pending && b.HoldExpiresAt <= now)
+                .Select(b => b.Id)
+                .ToListAsync(cancellationToken);
+
+        // The status check is inside the UPDATE, so the same seats can never come back twice.
+        public async Task<bool> ReleaseHoldAsync(int bookingId, CancellationToken cancellationToken = default)
+        {
+            var marked = await _dbSet
+                .Where(b => b.Id == bookingId && b.Status == BookingStatus.Pending)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, BookingStatus.Expired), cancellationToken);
+
+            if (marked == 0)
+                return false;
+
+            var hold = await _dbSet
+                .Where(b => b.Id == bookingId)
+                .Select(b => new { b.PackageId, b.SeatCount })
+                .SingleAsync(cancellationToken);
+
+            await _dbContext.Packages
+                .Where(p => p.Id == hold.PackageId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.AvailableSpots, p => p.AvailableSpots + hold.SeatCount),
+                    cancellationToken);
+
+            return true;
         }
 
         public Task<Booking?> GetByIdempotencyKeyAsync(Guid idempotencyKey, CancellationToken cancellationToken = default)
