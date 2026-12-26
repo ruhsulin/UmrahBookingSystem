@@ -190,6 +190,34 @@ namespace UmrahBookingSystem.Application.Services
             return Result<BookingHoldDto>.Success(ToHoldDto(booking));
         }
 
+        public async Task<HoldReleaseDto> ReleaseExpiredHoldsAsync(CancellationToken cancellationToken = default)
+        {
+            var released = 0;
+            var failures = new List<HoldReleaseFailure>();
+
+            var expiredIds = await _bookingRepository.GetExpiredHoldIdsAsync(_businessClock.Now, cancellationToken);
+            foreach (var id in expiredIds)
+            {
+                try
+                {
+                    // One transaction per hold
+                    await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+                    var wasPending = await _bookingRepository.ReleaseHoldAsync(id, cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+
+                    if (wasPending)
+                        released++;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // This hold stays Pending and is tried again next minute. The others go on.
+                    failures.Add(new HoldReleaseFailure(id, ex));
+                }
+            }
+
+            return new HoldReleaseDto(released, failures);
+        }
+
         // Field checks per traveller; each error is reported once per room.
         private List<Error> ValidateTravellers(List<BookingTravellerDto> travellers)
         {
