@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UmrahBookingSystem.Application.Interfaces.Repositories;
 using UmrahBookingSystem.Application.Interfaces.Services;
+using UmrahBookingSystem.Infrastructure.BackgroundJobs;
 using UmrahBookingSystem.Infrastructure.Identity;
 using UmrahBookingSystem.Infrastructure.Persistence.Context;
 using UmrahBookingSystem.Infrastructure.Persistence.Seed;
@@ -100,6 +101,7 @@ namespace UmrahBookingSystem.Infrastructure.DependencyInjection
             services.AddScoped<IAuthService, AuthService>();
             services.AddSingleton(TimeProvider.System);
             services.AddSingleton<IBusinessClock, BusinessClock>();
+            services.AddHostedService<ExpiredHoldReleaser>();
 
             return services;
         }
