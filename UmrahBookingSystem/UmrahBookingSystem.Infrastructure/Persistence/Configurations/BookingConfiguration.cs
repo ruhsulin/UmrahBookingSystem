@@ -66,9 +66,10 @@ namespace UmrahBookingSystem.Infrastructure.Persistence.Configurations
                .IsUnique()
                .HasDatabaseName("IX_Bookings_Reference");
 
-            builder.HasIndex(b => b.IdempotencyKey)
+            // Unique per client: one client's key can't block another client's booking.
+            builder.HasIndex(b => new { b.UserId, b.IdempotencyKey })
                .IsUnique()
-               .HasDatabaseName("IX_Bookings_IdempotencyKey");
+               .HasDatabaseName("IX_Bookings_UserId_IdempotencyKey");
 
             // One active hold per client.
             builder.HasIndex(b => b.UserId, "IX_Bookings_UserId_ActiveHold")
