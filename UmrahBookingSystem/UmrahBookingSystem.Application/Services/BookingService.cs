@@ -130,7 +130,7 @@ namespace UmrahBookingSystem.Application.Services
             // Same form sent twice: return the first booking. Inside the transaction, so a second
             // request waits for the first one's commit (the key row is locked) instead of seeing a hold.
 
-            var existing = await _bookingRepository.GetByIdempotencyKeyAsync(dto.IdempotencyKey, cancellationToken);
+            var existing = await _bookingRepository.GetByIdempotencyKeyAsync(userId, dto.IdempotencyKey, cancellationToken);
             if (existing is not null)
                 return Result<BookingHoldDto>.Success(ToHoldDto(existing));
 
@@ -141,7 +141,7 @@ namespace UmrahBookingSystem.Application.Services
 
             // The hold may be our own first click (double click): same key = same booking.
             if (await _bookingRepository.HasActiveHoldAsync(userId, cancellationToken))
-                return await SameBookingOr(dto.IdempotencyKey, BookingErrors.ActiveHoldExists, cancellationToken);
+                return await SameBookingOr(userId, dto.IdempotencyKey, BookingErrors.ActiveHoldExists, cancellationToken);
 
             var quoteResult = await QuoteAsync(dto, cancellationToken);
             if (quoteResult.IsFailure)
@@ -164,7 +164,7 @@ namespace UmrahBookingSystem.Application.Services
                 }
                 catch (UniqueConstraintException)
                 {
-                    var first = await _bookingRepository.GetByIdempotencyKeyAsync(dto.IdempotencyKey, cancellationToken);
+                    var first = await _bookingRepository.GetByIdempotencyKeyAsync(userId, dto.IdempotencyKey, cancellationToken);
                     if (first is not null)
                         return Result<BookingHoldDto>.Success(ToHoldDto(first));   
 
@@ -264,9 +264,9 @@ namespace UmrahBookingSystem.Application.Services
 
         // The first request of a double click may have just committed: if the key exists,
         // answer with that booking; otherwise the error is real.
-        private async Task<Result<BookingHoldDto>> SameBookingOr(Guid idempotencyKey, Error error, CancellationToken cancellationToken)
+        private async Task<Result<BookingHoldDto>> SameBookingOr(string userId, Guid idempotencyKey, Error error, CancellationToken cancellationToken)
         {
-            var first = await _bookingRepository.GetByIdempotencyKeyAsync(idempotencyKey, cancellationToken);
+            var first = await _bookingRepository.GetByIdempotencyKeyAsync(userId, idempotencyKey, cancellationToken);
             return first is not null
                 ? Result<BookingHoldDto>.Success(ToHoldDto(first))
                 : Result<BookingHoldDto>.Failure(error);

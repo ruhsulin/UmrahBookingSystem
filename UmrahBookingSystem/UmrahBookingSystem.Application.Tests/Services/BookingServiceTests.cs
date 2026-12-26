@@ -1,5 +1,10 @@
 ﻿using UmrahBookingSystem.Application.Services;
 using UmrahBookingSystem.Application.Tests.Fakes;
+using UmrahBookingSystem.Application.Common.Errors;
+using UmrahBookingSystem.Application.DTOs.Bookings;
+using UmrahBookingSystem.Application.Services;
+using UmrahBookingSystem.Application.Tests.Fakes;
+using UmrahBookingSystem.Domain.Entities;
 
 namespace UmrahBookingSystem.Application.Tests.Services
 {
@@ -49,6 +54,31 @@ namespace UmrahBookingSystem.Application.Tests.Services
 
             Assert.Equal(0, result.Released);
             Assert.Empty(result.Failures);
+        }
+
+        [Fact]
+        public async Task CreateAsync_SameClientSameKey_ReturnsTheFirstBooking()
+        {
+            var key = Guid.NewGuid();
+            _bookings.Saved.Add(new Booking { Id = 1, UserId = "alba", IdempotencyKey = key });
+
+            var result = await _service.CreateAsync(new CreateBookingDto { IdempotencyKey = key }, "alba");
+
+            Assert.Equal(1, result.Value!.Id);
+            Assert.Equal(0, _unitOfWork.SaveCount);   // the double click saves nothing new
+        }
+
+        [Fact]
+        public async Task CreateAsync_KeyOfAnotherClient_NeverReturnsThatBooking()
+        {
+            var albasKey = Guid.NewGuid();
+            _bookings.Saved.Add(new Booking { Id = 1, UserId = "alba", IdempotencyKey = albasKey });
+            _bookings.Saved.Add(new Booking { Id = 2, UserId = "besa", IdempotencyKey = Guid.NewGuid() });
+
+            var result = await _service.CreateAsync(new CreateBookingDto { IdempotencyKey = albasKey }, "besa");
+
+            // Besa has her own hold, so she gets that message, not Alba's booking.
+            Assert.Contains(BookingErrors.ActiveHoldExists, result.Errors);
         }
     }
 }

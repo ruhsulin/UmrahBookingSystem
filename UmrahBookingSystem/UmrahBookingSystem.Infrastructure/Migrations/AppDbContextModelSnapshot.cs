@@ -349,10 +349,6 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.HasIndex("DeletedBy");
 
-                    b.HasIndex("IdempotencyKey")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Bookings_IdempotencyKey");
-
                     b.HasIndex("PackageId")
                         .HasDatabaseName("IX_Bookings_PackageId");
 
@@ -364,6 +360,10 @@ namespace UmrahBookingSystem.Infrastructure.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("IX_Bookings_UserId");
+
+                    b.HasIndex("UserId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Bookings_UserId_IdempotencyKey");
 
                     b.HasIndex(new[] { "UserId" }, "IX_Bookings_UserId_ActiveHold")
                         .IsUnique()
