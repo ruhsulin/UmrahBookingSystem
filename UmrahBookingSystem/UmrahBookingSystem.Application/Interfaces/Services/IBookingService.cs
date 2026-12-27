@@ -14,6 +14,9 @@ namespace UmrahBookingSystem.Application.Interfaces.Services
         // The client's own booking only; another client's Id gives NotFound.
         Task<Result<BookingHoldDto>> GetHoldAsync(int id, string userId, CancellationToken cancellationToken = default);
 
+        // Called when the payment arrived. Gives back the booking's Id.
+        Task<Result<int>> ConfirmAsync(int bookingId, CancellationToken cancellationToken = default);
+
         // Gives the seats of every expired hold back. Called by the background job.
         Task<HoldReleaseDto> ReleaseExpiredHoldsAsync(CancellationToken cancellationToken = default);
     }
