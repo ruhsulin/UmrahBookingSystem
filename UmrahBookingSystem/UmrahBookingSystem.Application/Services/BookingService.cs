@@ -286,7 +286,6 @@ namespace UmrahBookingSystem.Application.Services
                 SeatCount = quote.SeatCount,
                 TotalPrice = quote.TotalPrice,
                 InfantPrice = quote.InfantCount > 0 ? quote.InfantPrice : null,
-                Status = BookingStatus.Pending,
                 HoldExpiresAt = now.AddMinutes(HoldMinutes),
                 TermsAcceptedAt = now.UtcDateTime
             };

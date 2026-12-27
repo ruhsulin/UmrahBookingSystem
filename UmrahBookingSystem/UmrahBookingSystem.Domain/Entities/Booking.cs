@@ -15,8 +15,7 @@ namespace UmrahBookingSystem.Domain.Entities
         public DateTimeOffset? HoldExpiresAt { get; set; }
         public string UserId { get; set; } = null!;
         public int PackageId { get; set; }
-
-        public  BookingStatus Status { get; set; }
+        public BookingStatus Status { get; private set; } = BookingStatus.Pending; // new bookings start as pending
         public DateTime TermsAcceptedAt { get; set; }
 
         // Navigation properties
