@@ -190,6 +190,32 @@ namespace UmrahBookingSystem.Application.Services
             return Result<BookingHoldDto>.Success(ToHoldDto(booking));
         }
 
+        public async Task<Result<int>> ConfirmAsync(int bookingId, CancellationToken cancellationToken = default)
+        {
+            await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+            var paidInTime = await _bookingRepository.ChangeStatusAsync(
+                bookingId, BookingStatus.Pending, BookingStatus.Confirmed, cancellationToken);
+            var messageCameLate = !paidInTime && await _bookingRepository.ChangeStatusAsync(
+                bookingId, BookingStatus.Expired, BookingStatus.Confirmed, cancellationToken);
+
+            var booking = await _bookingRepository.GetStateAsync(bookingId, cancellationToken);
+            if (booking is null)
+                return Result<int>.Failure(BookingErrors.BookingNotFound);
+
+            // Still not Confirmed: it was cancelled, overdue or completed.
+            if (booking.Status != BookingStatus.Confirmed)
+                return Result<int>.Failure(BookingErrors.CannotConfirm);
+
+            // Her seats were given back, so take them again. If they're gone, the booking stays Expired.
+            if (messageCameLate &&
+                !await _bookingRepository.TakeSeatsAsync(booking.PackageId, booking.SeatCount, cancellationToken))
+                return Result<int>.Failure(BookingErrors.NotEnoughSeats);
+
+            await transaction.CommitAsync(cancellationToken);
+            return Result<int>.Success(bookingId);
+        }
+
         public async Task<HoldReleaseDto> ReleaseExpiredHoldsAsync(CancellationToken cancellationToken = default)
         {
             var released = 0;

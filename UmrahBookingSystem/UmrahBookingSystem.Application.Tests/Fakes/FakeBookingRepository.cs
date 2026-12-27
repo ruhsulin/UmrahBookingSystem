@@ -17,6 +17,31 @@ namespace UmrahBookingSystem.Application.Tests.Fakes
         // For the double-click tests: bookings that already exist.
         public List<Booking> Saved { get; } = new();
 
+        // For the confirm tests: the state of each booking, and the free seats of the package.
+        public Dictionary<int, BookingStateDto> States { get; } = new();
+        public int FreeSeats { get; set; }
+
+        public Task<BookingStateDto?> GetStateAsync(int bookingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(States.GetValueOrDefault(bookingId));
+
+        public Task<bool> ChangeStatusAsync(int bookingId, BookingStatus from, BookingStatus to, CancellationToken cancellationToken = default)
+        {
+            if (!States.TryGetValue(bookingId, out var state) || state.Status != from)
+                return Task.FromResult(false);
+
+            States[bookingId] = state with { Status = to };
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> TakeSeatsAsync(int packageId, int seatCount, CancellationToken cancellationToken = default)
+        {
+            if (FreeSeats < seatCount)
+                return Task.FromResult(false);
+
+            FreeSeats -= seatCount;
+            return Task.FromResult(true);
+        }
+
         public Task<List<int>> GetExpiredHoldIdsAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
             => Task.FromResult(ExpiredIds.ToList());
 
@@ -39,15 +64,11 @@ namespace UmrahBookingSystem.Application.Tests.Fakes
 
         // Not used by these tests.
         public Task<Dictionary<RoomType, int>> GetPackageRoomIdsAsync(int packageId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<bool> TakeSeatsAsync(int packageId, int seatCount, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<Booking?> GetByIdAsync(int id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IEnumerable<Booking>?> GetAllAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IEnumerable<Booking>> FindAsync(Expression<Func<Booking, bool>> predicate, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<int> InsertAsync(Booking entity, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public void Update(Booking entity) => throw new NotImplementedException();
         public void Delete(Booking entity) => throw new NotImplementedException();
-
-        public Task<bool> ChangeStatusAsync(int bookingId, BookingStatus from, BookingStatus to, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<BookingStateDto?> GetStateAsync(int bookingId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }
 }
