@@ -13,6 +13,10 @@ namespace UmrahBookingSystem.Application.Interfaces.Repositories
         // All holds whose 10 minutes are over, for every package.
         Task<List<int>> GetExpiredHoldIdsAsync(DateTimeOffset now, CancellationToken cancellationToken = default);
 
+        // Changes the status only if the booking still has the old one.
+        // False if something else changed it first.
+        Task<bool> ChangeStatusAsync(int bookingId, BookingStatus from, BookingStatus to, CancellationToken cancellationToken = default);
+
         // Marks one hold Expired and gives its seats back. False when it was no longer Pending.
         Task<bool> ReleaseHoldAsync(int bookingId, CancellationToken cancellationToken = default);
 

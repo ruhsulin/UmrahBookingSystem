@@ -45,5 +45,7 @@ namespace UmrahBookingSystem.Application.Tests.Fakes
         public Task<int> InsertAsync(Booking entity, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public void Update(Booking entity) => throw new NotImplementedException();
         public void Delete(Booking entity) => throw new NotImplementedException();
+
+        public Task<bool> ChangeStatusAsync(int bookingId, BookingStatus from, BookingStatus to, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }
 }
