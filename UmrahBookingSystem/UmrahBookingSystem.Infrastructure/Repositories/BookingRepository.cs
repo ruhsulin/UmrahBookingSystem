@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using UmrahBookingSystem.Application.DTOs.Bookings;
 using UmrahBookingSystem.Application.Interfaces.Repositories;
 using UmrahBookingSystem.Domain.Entities;
 using UmrahBookingSystem.Domain.Enums;
@@ -75,6 +76,12 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
 
             return changed == 1;
         }
+
+        public Task<BookingStateDto?> GetStateAsync(int bookingId, CancellationToken cancellationToken = default)
+    => _dbSet
+        .Where(b => b.Id == bookingId)
+        .Select(b => new BookingStateDto(b.Status, b.PackageId, b.SeatCount))
+        .FirstOrDefaultAsync(cancellationToken);
 
         public Task<Booking?> GetByIdempotencyKeyAsync(string userId, Guid idempotencyKey, CancellationToken cancellationToken = default)
             => _dbSet.AsNoTracking().FirstOrDefaultAsync(

@@ -1,4 +1,5 @@
-﻿using UmrahBookingSystem.Domain.Entities;
+﻿using UmrahBookingSystem.Application.DTOs.Bookings;
+using UmrahBookingSystem.Domain.Entities;
 using UmrahBookingSystem.Domain.Enums;
 
 namespace UmrahBookingSystem.Application.Interfaces.Repositories
@@ -16,6 +17,9 @@ namespace UmrahBookingSystem.Application.Interfaces.Repositories
         // Changes the status only if the booking still has the old one.
         // False if something else changed it first.
         Task<bool> ChangeStatusAsync(int bookingId, BookingStatus from, BookingStatus to, CancellationToken cancellationToken = default);
+
+        // The booking's current status, its package and its seats.
+        Task<BookingStateDto?> GetStateAsync(int bookingId, CancellationToken cancellationToken = default);
 
         // Marks one hold Expired and gives its seats back. False when it was no longer Pending.
         Task<bool> ReleaseHoldAsync(int bookingId, CancellationToken cancellationToken = default);

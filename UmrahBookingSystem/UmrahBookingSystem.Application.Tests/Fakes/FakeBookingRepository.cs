@@ -1,4 +1,5 @@
 ﻿using System.Linq.Expressions;
+using UmrahBookingSystem.Application.DTOs.Bookings;
 using UmrahBookingSystem.Application.Interfaces.Repositories;
 using UmrahBookingSystem.Domain.Entities;
 using UmrahBookingSystem.Domain.Enums;
@@ -47,5 +48,6 @@ namespace UmrahBookingSystem.Application.Tests.Fakes
         public void Delete(Booking entity) => throw new NotImplementedException();
 
         public Task<bool> ChangeStatusAsync(int bookingId, BookingStatus from, BookingStatus to, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<BookingStateDto?> GetStateAsync(int bookingId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }
 }
