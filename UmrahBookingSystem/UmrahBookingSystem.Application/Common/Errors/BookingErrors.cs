@@ -17,6 +17,10 @@ namespace UmrahBookingSystem.Application.Common.Errors
         public static readonly Error InfantPriceMissing =
             new("Booking.InfantPriceMissing", "This package has no infant price yet. Please contact the office.");
 
+        // Status
+        public static readonly Error CannotConfirm =
+            new("Booking.CannotConfirm", "This booking can't be confirmed anymore. Please contact the office.");
+
         // Rooms
         public static readonly Error RoomRequired =
             new("Booking.RoomRequired", "Choose at least one room.");

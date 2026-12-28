@@ -1,7 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using UmrahBookingSystem.Application.DTOs.Bookings;
 using UmrahBookingSystem.Application.Interfaces.Repositories;
 using UmrahBookingSystem.Domain.Entities;
 using UmrahBookingSystem.Domain.Enums;
+using UmrahBookingSystem.Domain.Rules;
 using UmrahBookingSystem.Infrastructure.Persistence.Context;
 
 namespace UmrahBookingSystem.Infrastructure.Repositories
@@ -40,14 +42,10 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
                 .Select(b => b.Id)
                 .ToListAsync(cancellationToken);
 
-        // The status check is inside the UPDATE, so the same seats can never come back twice.
+        // Only a Pending hold is released.
         public async Task<bool> ReleaseHoldAsync(int bookingId, CancellationToken cancellationToken = default)
         {
-            var marked = await _dbSet
-                .Where(b => b.Id == bookingId && b.Status == BookingStatus.Pending)
-                .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, BookingStatus.Expired), cancellationToken);
-
-            if (marked == 0)
+            if (!await ChangeStatusAsync(bookingId, BookingStatus.Pending, BookingStatus.Expired, cancellationToken))
                 return false;
 
             var hold = await _dbSet
@@ -63,9 +61,32 @@ namespace UmrahBookingSystem.Infrastructure.Repositories
             return true;
         }
 
+        // Change the booking status..
+        public async Task<bool> ChangeStatusAsync(int bookingId, BookingStatus from, BookingStatus to, CancellationToken cancellationToken = default)
+        {
+            if (!BookingStatusRules.CanChange(from, to))
+                throw new InvalidOperationException($"A booking can't change from {from} to {to}.");
+
+            var changed = await _dbSet
+                .Where(b => b.Id == bookingId && b.Status == from)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(b => b.Status, to)
+                    .SetProperty(b => b.UpdatedAt, DateTime.UtcNow),
+                    cancellationToken);
+
+            return changed == 1;
+        }
+
+        public Task<BookingStateDto?> GetStateAsync(int bookingId, CancellationToken cancellationToken = default)
+    => _dbSet
+        .Where(b => b.Id == bookingId)
+        .Select(b => new BookingStateDto(b.Status, b.PackageId, b.SeatCount))
+        .FirstOrDefaultAsync(cancellationToken);
+
         public Task<Booking?> GetByIdempotencyKeyAsync(string userId, Guid idempotencyKey, CancellationToken cancellationToken = default)
             => _dbSet.AsNoTracking().FirstOrDefaultAsync(
                 b => b.UserId == userId && b.IdempotencyKey == idempotencyKey, cancellationToken);
+       
         public Task<bool> HasActiveHoldAsync(string userId, CancellationToken cancellationToken = default)
             => _dbSet.AnyAsync(b => b.UserId == userId && b.Status == BookingStatus.Pending, cancellationToken);
 
