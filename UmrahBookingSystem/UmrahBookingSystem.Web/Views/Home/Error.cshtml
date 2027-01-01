@@ -1,2 +1,10 @@
-﻿<h1>Something went wrong</h1>
-<p>Please try again later.</p>
+﻿@{
+    ViewData["Title"] = "Something went wrong";
+}
+
+<div class="text-center">
+    <h1 class="h3 mb-3">Something went wrong</h1>
+    <p>Please try again. If it happens again, send this code to the office:</p>
+    <p><code>@ViewData["RequestId"]</code></p>
+    <a href="/" class="btn btn-secondary">Back to home</a>
+</div>

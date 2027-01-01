@@ -1,0 +1,20 @@
+﻿@model int
+@{
+    var isNotFound = Model == 404;
+    ViewData["Title"] = isNotFound ? "Page not found" : "Something went wrong";
+}
+
+<div class="text-center">
+    <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+    @if (isNotFound)
+    {
+        <p>This page doesn't exist, or it isn't available anymore.</p>
+        <a asp-area="" asp-controller="Packages" asp-action="Index" class="btn btn-secondary">See our packages</a>
+    }
+    else
+    {
+        <p>Please go back and try again.</p>
+        <a href="/" class="btn btn-secondary">Back to home</a>
+    }
+</div>
