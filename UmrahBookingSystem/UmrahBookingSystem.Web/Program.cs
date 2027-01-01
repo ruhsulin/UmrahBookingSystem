@@ -23,8 +23,9 @@ using (var scope = app.Services.CreateScope())
     await AdminSeeder.SeedAsync(scope.ServiceProvider);
 }
 
-// 1. Exception handling (wraps everything)
-app.UseGlobalExceptionHandling();
+// 1. Errors (wraps everything). The address and the error code stay, only the page changes.
+app.UseExceptionHandler("/Home/Error");
+app.UseStatusCodePagesWithReExecute("/Home/StatusPage/{0}");
 
 //  2. HTTPS (security first) - Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
